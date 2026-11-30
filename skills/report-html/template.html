@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="cotton">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,19 @@
     --accent: #c4306f;
     --on-accent: #ffffff;
     --line: rgba(38, 34, 31, 0.4);
+    /* Chart chrome is mixed from the theme so it follows any theme without its own values. */
+    --grid: color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --axis: color-mix(in srgb, var(--fg) 35%, var(--bg));
+    /* Validated with the dataviz palette checker on both theme backgrounds (3 series max).
+       --series-2 and --series-3 are under 3:1 on the background, so every chart ships a table view. */
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+    /* Status colors are not themed. Text versions are darker so they keep 4.5:1 on --panel. */
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --good-text: #006300;
+    --bad-text: #b42d2d;
     --sidebar-w: 280px;
     --measure: 720px;
     --wide: 1200px;
@@ -30,6 +43,17 @@
     --space-6: 32px;
     --space-7: 48px;
     --space-8: 64px;
+  }
+  /* cotton picks only bg, fg and accent and mixes the rest, following Observable Framework's
+     abstract-light.css, so a new theme needs three colors. Recheck --muted contrast on each new bg. */
+  [data-theme="cotton"] {
+    --bg: #efeee9;
+    --fg: #473d3a;
+    --accent: #5028c1;
+    --panel: color-mix(in srgb, var(--fg) 4%, var(--bg));
+    /* Observable uses 60%, which is 3.2:1 on this bg; 80% keeps 12-14px meta text above 4.5:1. */
+    --muted: color-mix(in srgb, var(--fg) 80%, var(--bg));
+    --line: color-mix(in srgb, var(--fg) 30%, var(--bg));
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -110,8 +134,9 @@
   main { margin-left: var(--sidebar-w); padding: var(--space-8) var(--space-7) 160px; }
   .doc { max-width: var(--wide); margin: 0 auto; }
   /* Blocks default to a readable line length; only .wide blocks (big tables, grids) span --wide. */
-  .doc p, .doc ul, .doc ol, .doc-head h1, .box, details, table { max-width: var(--measure); }
-  .doc .wide { max-width: none; }
+  .doc p, .doc ul, .doc ol, .doc-head h1, .box, details, table,
+  .stats, .callout, .compare, figure, pre { max-width: var(--measure); }
+  .doc .wide, .doc .wide > pre { max-width: none; }
 
   .doc-head { padding-bottom: var(--space-6); margin-bottom: var(--space-7); border-bottom: 1px dashed var(--line); }
   .doc-head h1 { margin: 0 0 var(--space-3); font: 600 34px/1.35 var(--sans); }
@@ -134,7 +159,8 @@
     margin: var(--space-5) 0;
     background: var(--panel);
   }
-  .box .label {
+  /* Scoped because mermaid renders its own .label groups. */
+  :is(.box, .callout, .compare) .label {
     display: block;
     margin-bottom: var(--space-2);
     font: 600 12px var(--mono);
@@ -143,6 +169,107 @@
   }
   .box p:last-child, .box ul:last-child { margin-bottom: 0; }
 
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-5) 0;
+  }
+  .stat { padding: var(--space-4); background: var(--panel); }
+  .stat-label { font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .stat-value { margin: var(--space-1) 0; font: 600 30px/1.2 var(--sans); }
+  .stat-value small { font-size: 15px; font-weight: 400; }
+  /* The sign carries the direction; color only says whether that direction is good. */
+  .stat-delta { font: 600 13px/1.5 var(--mono); }
+  .stat-delta .vs { font-family: var(--sans); font-weight: 400; color: var(--muted); }
+  .is-good { color: var(--good-text); }
+  .is-bad { color: var(--bad-text); }
+
+  /* The English label is the non-color cue; the side bar and wash only reinforce it. */
+  .callout {
+    margin: var(--space-5) 0;
+    padding: var(--space-4) var(--space-5);
+    border-left: 4px solid var(--tone);
+    background: color-mix(in srgb, var(--tone) 8%, var(--bg));
+  }
+  .callout .label { color: var(--fg); }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.note { --tone: var(--accent); }
+  .callout.warning { --tone: var(--warning); }
+  .callout.danger { --tone: var(--critical); }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    margin: var(--space-5) 0;
+  }
+  .compare > div { padding: var(--space-4) var(--space-5); border: 1px dashed var(--line); }
+  .compare > .is-key { border: 1px solid var(--accent); }
+  .compare .label { color: var(--muted); }
+  .compare > .is-key .label { color: var(--accent); }
+  .compare ul { margin: 0; padding-left: var(--space-5); font-size: 15px; }
+
+  figure { margin: var(--space-5) 0; }
+  figure > img, figure > svg.shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { margin-top: var(--space-2); font-size: 13px; color: var(--muted); }
+
+  code { font: 0.88em var(--mono); }
+  :not(pre) > code { padding: 1px 4px; background: var(--panel); }
+  pre {
+    margin: var(--space-5) 0;
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+    background: var(--panel);
+    font: 14px/1.7 var(--mono);
+  }
+  pre code { font: inherit; }
+  pre.diff .add, pre.diff .del { display: inline-block; min-width: 100%; }
+  pre.diff .add { background: color-mix(in srgb, var(--good-text) 12%, transparent); }
+  pre.diff .del { background: color-mix(in srgb, var(--critical) 12%, transparent); }
+
+  /* Until mermaid loads, the source stays readable as a code block. */
+  pre.mermaid[data-processed] { padding: var(--space-4) 0; background: none; text-align: center; }
+  pre.mermaid .key rect, pre.mermaid .key polygon { fill: var(--accent) !important; stroke: var(--accent) !important; }
+  pre.mermaid .key .nodeLabel, pre.mermaid .key span { color: var(--on-accent) !important; }
+
+  .chart > figcaption { margin: 0 0 var(--space-1); font: 600 15px/1.5 var(--sans); color: var(--fg); }
+  .chart > figcaption .sub { display: block; font: 400 13px/1.5 var(--sans); color: var(--muted); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+  .chart-legend li { display: flex; align-items: center; gap: var(--space-2); }
+  .chart-legend .key { width: 10px; height: 10px; border-radius: 2px; }
+  .chart-legend .key.line { width: 14px; height: 2px; border-radius: 1px; }
+  .chart-plot { position: relative; }
+  .chart-plot svg { display: block; width: 100%; overflow: visible; }
+  .chart-plot svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .chart text { fill: var(--muted); font: 12px var(--mono); font-variant-numeric: tabular-nums; }
+  .chart text.val { fill: var(--fg); font-weight: 600; }
+  .chart .hit { fill: transparent; cursor: default; outline: none; }
+  .chart .hit:hover, .chart .hit:focus-visible { fill: var(--grid); fill-opacity: 0.6; }
+  .chart-tip {
+    position: absolute;
+    z-index: 5;
+    min-width: 120px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--fg) 12%, transparent);
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+  .chart-tip[hidden] { display: none; }
+  .chart-tip .x { color: var(--muted); }
+  .chart-tip .row { display: flex; align-items: center; gap: var(--space-2); }
+  .chart-tip .row b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .chart-tip .row span:last-child { color: var(--muted); }
+  .chart-tip .stroke { width: 12px; height: 2px; }
+  .chart details { margin-top: var(--space-3); }
+  .chart details table { margin: var(--space-2) 0 0; }
+  .chart-error { margin: var(--space-2) 0 0; font-size: 13px; color: var(--bad-text); }
+
+  ul.plain { padding-left: var(--space-5); }
+  ul.plain li { margin-bottom: var(--space-2); }
   table { width: 100%; border-collapse: collapse; margin: var(--space-5) 0; font-size: 15px; }
   th, td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; border-bottom: 1px dashed var(--line); }
   /* Paths have no break points, so their min width becomes the full path and squeezes prose columns.
@@ -191,8 +318,6 @@
   .flow > li.is-key::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .flow > li.is-key h3 { color: var(--accent); }
 
-  ul.plain { padding-left: var(--space-5); }
-  ul.plain li { margin-bottom: var(--space-2); }
   details { margin: var(--space-4) 0; border: 1px dashed var(--line); padding: var(--space-3) var(--space-4); }
   summary { cursor: pointer; font: 600 15px var(--sans); }
 
@@ -222,12 +347,16 @@
     main { margin-left: 0; padding: var(--space-6) var(--space-5) 120px; }
     .sidebar-resize { display: none; }
   }
+  @media (max-width: 640px) {
+    .compare { grid-template-columns: 1fr; }
+  }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     * { transition: none !important; }
   }
   @media print {
     .sidebar { display: none; }
+    pre:not(.mermaid) { white-space: pre-wrap; }
     main { margin: 0; padding: 0; }
   }
 </style>
@@ -338,6 +467,19 @@
     parts.forEach((part, i) => {
       el.append(i < parts.length - 1 ? part + '/' : part);
       if (i < parts.length - 1) el.append(document.createElement('wbr'));
+    });
+  });
+
+  document.querySelectorAll('pre.diff code').forEach(code => {
+    const lines = code.textContent.split('\n');
+    code.textContent = '';
+    lines.forEach((line, i) => {
+      const span = document.createElement('span');
+      if (line.startsWith('+')) span.className = 'add';
+      if (line.startsWith('-')) span.className = 'del';
+      span.textContent = line;
+      code.append(span);
+      if (i < lines.length - 1) code.append('\n');
     });
   });
 
@@ -454,6 +596,303 @@
     if (next !== before) { chosen = next; save(next); }
   });
 })();
+</script>
+<script>
+(() => {
+  // Charts are drawn as plain SVG so a report still renders offline and in print.
+  const NS = 'http://www.w3.org/2000/svg';
+  const HEIGHT = 240;
+  const svgEl = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.append(n);
+    return n;
+  };
+  const htmlEl = (tag, className, text) => {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const fmt = v => v.toLocaleString('ko-KR');
+  const seriesColor = j => `var(--series-${j + 1})`;
+
+  const niceTicks = max => {
+    const rough = max / 4;
+    const mag = 10 ** Math.floor(Math.log10(rough));
+    const norm = rough / mag;
+    const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    const top = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let t = 0; t <= top + step / 2; t += step) ticks.push(t);
+    return ticks;
+  };
+
+  // Rounded only at the data end so every bar still meets one flat baseline.
+  const columnPath = (x, y, w, h) => {
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  };
+
+  function setup(fig) {
+    const data = JSON.parse(fig.querySelector('script[type="application/json"]').textContent);
+    if (data.series.length > 3) throw new Error('계열은 3개까지입니다.');
+    if (data.series.some(s => s.values.length !== data.x.length)) throw new Error('values 개수가 x 개수와 다릅니다.');
+    if (data.series.some(s => s.values.some(v => typeof v !== 'number' || v < 0))) {
+      throw new Error('값은 0 이상의 숫자여야 합니다. 음수나 빈 값이 있으면 표로 씁니다.');
+    }
+    const title = [...(fig.querySelector('figcaption')?.childNodes || [])].map(n => n.textContent.trim()).filter(Boolean).join(', ');
+    const type = fig.dataset.type === 'line' ? 'line' : 'bar';
+    const unit = fig.dataset.unit || '';
+    const withUnit = v => fmt(v) + unit;
+
+    if (data.series.length > 1) {
+      const legend = htmlEl('ul', 'chart-legend');
+      data.series.forEach((s, j) => {
+        const li = htmlEl('li');
+        const key = htmlEl('span', type === 'line' ? 'key line' : 'key');
+        key.style.background = seriesColor(j);
+        li.append(key, htmlEl('span', '', s.name));
+        legend.append(li);
+      });
+      fig.append(legend);
+    }
+
+    const plot = htmlEl('div', 'chart-plot');
+    const tip = htmlEl('div', 'chart-tip');
+    tip.hidden = true;
+    plot.append(tip);
+    fig.append(plot);
+
+    // Tooltips only add convenience; every value is also in this table.
+    const details = htmlEl('details');
+    details.append(htmlEl('summary', '', '표로 보기'));
+    const table = htmlEl('table');
+    const headRow = htmlEl('tr');
+    headRow.append(htmlEl('th', '', data.xLabel || ''));
+    data.series.forEach(s => headRow.append(htmlEl('th', 'num', s.name)));
+    table.appendChild(htmlEl('thead')).append(headRow);
+    const tbody = table.appendChild(htmlEl('tbody'));
+    data.x.forEach((x, i) => {
+      const tr = htmlEl('tr');
+      tr.append(htmlEl('td', '', x));
+      data.series.forEach(s => tr.append(htmlEl('td', 'num', withUnit(s.values[i]))));
+      tbody.append(tr);
+    });
+    details.append(table);
+    fig.append(details);
+
+    const showTip = (i, anchorX) => {
+      tip.textContent = '';
+      tip.append(htmlEl('div', 'x', data.x[i]));
+      data.series.forEach((s, j) => {
+        const row = htmlEl('div', 'row');
+        const stroke = htmlEl('span', 'stroke');
+        stroke.style.background = seriesColor(j);
+        row.append(stroke, htmlEl('b', '', withUnit(s.values[i])), htmlEl('span', '', s.name));
+        tip.append(row);
+      });
+      tip.hidden = false;
+      const width = plot.clientWidth;
+      const left = anchorX + 12 + tip.offsetWidth > width ? anchorX - 12 - tip.offsetWidth : anchorX + 12;
+      tip.style.left = Math.max(0, left) + 'px';
+      tip.style.top = '8px';
+    };
+    const hideTip = () => { tip.hidden = true; };
+
+    let drawnWidth = 0;
+    const draw = () => {
+      const W = plot.clientWidth;
+      if (!W || W === drawnWidth) return;
+      drawnWidth = W;
+      plot.querySelector('svg')?.remove();
+
+      const m = { top: 20, right: type === 'line' ? 48 : 8, bottom: 28, left: 40 };
+      const iw = W - m.left - m.right;
+      const ih = HEIGHT - m.top - m.bottom;
+      const max = Math.max(...data.series.flatMap(s => s.values)) || 1;
+      const ticks = niceTicks(max);
+      const top = ticks[ticks.length - 1];
+      const y = v => m.top + ih - (v / top) * ih;
+      const n = data.x.length;
+
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${HEIGHT}`, height: HEIGHT, role: type === 'line' ? 'img' : 'group', 'aria-label': title });
+      plot.prepend(svg);
+      const every = Math.ceil(n / Math.max(1, Math.floor(iw / 56)));
+      const showLabel = i => i % every === 0 || (i === n - 1 && (n - 1) % every >= every / 2);
+
+      ticks.forEach(t => {
+        svgEl('line', { x1: m.left, x2: W - m.right, y1: y(t), y2: y(t), stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', 'shape-rendering': 'crispEdges' }, svg)
+          .style.stroke = t === 0 ? 'var(--axis)' : 'var(--grid)';
+        svgEl('text', { x: m.left - 8, y: y(t) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(t);
+      });
+
+      if (type === 'bar') {
+        const k = data.series.length;
+        const band = iw / n;
+        const barW = Math.min(24, (band * 0.7 - (k - 1) * 2) / k);
+        const groupW = k * barW + (k - 1) * 2;
+        data.x.forEach((label, i) => {
+          const gx = m.left + i * band + (band - groupW) / 2;
+          const hit = svgEl('rect', { class: 'hit', x: m.left + i * band, y: m.top, width: band, height: ih, tabindex: 0,
+            'aria-label': `${label} ` + data.series.map(s => `${s.name} ${withUnit(s.values[i])}`).join(', ') }, svg);
+          const show = () => showTip(i, m.left + (i + 0.5) * band);
+          hit.addEventListener('pointerenter', show);
+          hit.addEventListener('focus', show);
+          hit.addEventListener('pointerleave', hideTip);
+          hit.addEventListener('blur', hideTip);
+          data.series.forEach((s, j) => {
+            const v = s.values[i];
+            const bx = gx + j * (barW + 2);
+            const bar = svgEl('path', { d: columnPath(bx, y(v), barW, y(0) - y(v)), 'pointer-events': 'none' }, svg);
+            bar.style.fill = seriesColor(j);
+            // Single series only: value on the cap. Grouped bars leave values to the tooltip and table.
+            if (k === 1) svgEl('text', { class: 'val', x: bx + barW / 2, y: y(v) - 6, 'text-anchor': 'middle' }, svg).textContent = fmt(v);
+          });
+          if (showLabel(i)) svgEl('text', { x: m.left + (i + 0.5) * band, y: HEIGHT - 8, 'text-anchor': 'middle' }, svg).textContent = label;
+        });
+        return;
+      }
+
+      const x = i => m.left + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+      data.x.forEach((label, i) => {
+        if (!showLabel(i)) return;
+        svgEl('text', { x: x(i), y: HEIGHT - 8, 'text-anchor': 'middle' }, svg).textContent = label;
+      });
+      const endYs = [];
+      data.series.forEach((s, j) => {
+        const path = svgEl('path', { d: s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(''), fill: 'none', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+        path.style.stroke = seriesColor(j);
+        const last = s.values[n - 1];
+        const dot = svgEl('circle', { cx: x(n - 1), cy: y(last), r: 4, 'stroke-width': 2 }, svg);
+        dot.style.fill = seriesColor(j);
+        dot.style.stroke = 'var(--bg)';
+        // Colliding end labels are dropped rather than nudged; the legend and tooltip still carry them.
+        if (endYs.every(ey => Math.abs(ey - y(last)) > 14)) {
+          svgEl('text', { class: 'val', x: x(n - 1) + 10, y: y(last) + 4 }, svg).textContent = withUnit(last);
+          endYs.push(y(last));
+        }
+      });
+
+      const cross = svgEl('line', { y1: m.top, y2: m.top + ih, visibility: 'hidden', 'pointer-events': 'none' }, svg);
+      cross.style.stroke = 'var(--axis)';
+      const marks = data.series.map((s, j) => {
+        const c = svgEl('circle', { r: 4, 'stroke-width': 2, visibility: 'hidden', 'pointer-events': 'none' }, svg);
+        c.style.fill = seriesColor(j);
+        c.style.stroke = 'var(--bg)';
+        return c;
+      });
+      let index = n - 1;
+      const showAt = i => {
+        index = i;
+        cross.setAttribute('x1', x(i));
+        cross.setAttribute('x2', x(i));
+        cross.setAttribute('visibility', 'visible');
+        marks.forEach((c, j) => {
+          c.setAttribute('cx', x(i));
+          c.setAttribute('cy', y(data.series[j].values[i]));
+          c.setAttribute('visibility', 'visible');
+        });
+        showTip(i, x(i));
+      };
+      const hide = () => {
+        cross.setAttribute('visibility', 'hidden');
+        marks.forEach(c => c.setAttribute('visibility', 'hidden'));
+        hideTip();
+      };
+      const overlay = svgEl('rect', { x: m.left - 12, y: 0, width: iw + 24, height: HEIGHT, fill: 'transparent' }, svg);
+      overlay.addEventListener('pointermove', e => {
+        const px = (e.clientX - svg.getBoundingClientRect().left) * (W / svg.getBoundingClientRect().width);
+        showAt(Math.max(0, Math.min(n - 1, Math.round(((px - m.left) / iw) * (n - 1)))));
+      });
+      overlay.addEventListener('pointerleave', hide);
+      svg.setAttribute('tabindex', 0);
+      svg.addEventListener('focus', () => showAt(index));
+      svg.addEventListener('blur', hide);
+      svg.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        showAt(Math.max(0, Math.min(n - 1, index + (e.key === 'ArrowRight' ? 1 : -1))));
+      });
+    };
+
+    new ResizeObserver(draw).observe(plot);
+  }
+
+  document.querySelectorAll('figure.chart').forEach(fig => {
+    // One malformed chart must not stop the charts after it.
+    try {
+      setup(fig);
+    } catch (err) {
+      fig.append(htmlEl('p', 'chart-error', `그래프를 그리지 못했습니다: ${err.message}`));
+    }
+  });
+})();
+</script>
+<script type="module">
+  // Mermaid needs the network; if it fails to load, the diagram source stays visible as a code block.
+  const nodes = [...document.querySelectorAll('pre.mermaid')];
+  if (nodes.length) {
+    nodes.forEach(n => { n.dataset.src = n.textContent; });
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+
+    // Mermaid parses only hex/rgb colors, so theme variables (some are color-mix) are resolved first.
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    const resolve = name => {
+      probe.style.color = `var(${name})`;
+      const c = getComputedStyle(probe).color;
+      const srgb = c.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/);
+      return srgb ? `rgb(${srgb.slice(1, 4).map(v => Math.round(v * 255)).join(',')})` : c;
+    };
+
+    const render = async () => {
+      const css = getComputedStyle(document.documentElement);
+      const [bg, fg, panel, muted, line, accent] = ['--bg', '--fg', '--panel', '--muted', '--line', '--accent'].map(resolve);
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        // Shrinking a wide diagram to the text column makes labels unreadable; the pre scrolls instead.
+        flowchart: { useMaxWidth: false },
+        sequence: { useMaxWidth: false },
+        fontFamily: css.getPropertyValue('--sans'),
+        themeVariables: {
+          fontSize: '15px',
+          background: bg,
+          primaryColor: panel,
+          primaryTextColor: fg,
+          primaryBorderColor: line,
+          secondaryColor: panel,
+          tertiaryColor: bg,
+          lineColor: muted,
+          textColor: fg,
+          edgeLabelBackground: bg,
+          clusterBkg: bg,
+          clusterBorder: line,
+          actorBkg: panel,
+          actorBorder: line,
+          actorTextColor: fg,
+          actorLineColor: line,
+          signalColor: fg,
+          signalTextColor: fg,
+          noteBkgColor: bg,
+          noteBorderColor: accent,
+          noteTextColor: fg,
+          activationBkgColor: panel,
+        },
+      });
+      nodes.forEach(n => {
+        n.removeAttribute('data-processed');
+        n.textContent = n.dataset.src;
+      });
+      await mermaid.run({ nodes });
+    };
+
+    // Renders are chained so a quick theme switch cannot reset nodes mid-render.
+    let queue = render();
+    await queue;
+    addEventListener('report:themechange', () => { queue = queue.catch(() => {}).then(render); });
+  }
 </script>
 </body>
 </html>

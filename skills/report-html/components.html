@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="ko" data-theme="cotton">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보고서 블록 모음</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf8f3;
+    --panel: #f3eee6;
+    --fg: #26221f;
+    --muted: #6b635c;
+    --accent: #c4306f;
+    --on-accent: #ffffff;
+    --line: rgba(38, 34, 31, 0.4);
+    /* Chart chrome is mixed from the theme so it follows any theme without its own values. */
+    --grid: color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --axis: color-mix(in srgb, var(--fg) 35%, var(--bg));
+    /* Validated with the dataviz palette checker on both theme backgrounds (3 series max).
+       --series-2 and --series-3 are under 3:1 on the background, so every chart ships a table view. */
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+    /* Status colors are not themed. Text versions are darker so they keep 4.5:1 on --panel. */
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --good-text: #006300;
+    --bad-text: #b42d2d;
+    --sidebar-w: 280px;
+    --measure: 720px;
+    --wide: 1200px;
+    --mono: "IBM Plex Mono", "IBM Plex Sans KR", ui-monospace, monospace;
+    --sans: "IBM Plex Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
+    /* Spacing scale. Gaps inside a group stay smaller than gaps between groups. */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+  }
+  /* cotton picks only bg, fg and accent and mixes the rest, following Observable Framework's
+     abstract-light.css, so a new theme needs three colors. Recheck --muted contrast on each new bg. */
+  [data-theme="cotton"] {
+    --bg: #efeee9;
+    --fg: #473d3a;
+    --accent: #5028c1;
+    --panel: color-mix(in srgb, var(--fg) 4%, var(--bg));
+    /* Observable uses 60%, which is 3.2:1 on this bg; 80% keeps 12-14px meta text above 4.5:1. */
+    --muted: color-mix(in srgb, var(--fg) 80%, var(--bg));
+    --line: color-mix(in srgb, var(--fg) 30%, var(--bg));
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.8 var(--sans);
+    word-break: keep-all;
+  }
+  a { color: var(--accent); }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-w);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px dashed var(--line);
+    font-family: var(--mono);
+  }
+  .sidebar-head {
+    padding: var(--space-5);
+    border-bottom: 1px dashed var(--line);
+  }
+  .sidebar-head .kicker { font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
+  .sidebar-head .title { margin-top: var(--space-1); font: 600 18px/1.4 var(--sans); }
+  .toc { flex: 1; overflow-y: auto; padding: var(--space-4) 0; }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc a {
+    display: block;
+    padding: var(--space-1) var(--space-5);
+    font: 600 15px/1.6 var(--sans);
+    text-decoration: none;
+    color: var(--accent);
+  }
+  .toc a::before { content: "  "; white-space: pre; font-family: var(--mono); }
+  .toc a:hover { background: var(--panel); }
+  .toc a[aria-current="true"] { color: var(--fg); }
+  .toc a[aria-current="true"]::before { content: "> "; }
+  .sidebar-foot {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px dashed var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .sidebar-foot dt { color: var(--fg); font-family: var(--sans); }
+  .sidebar-foot dd { margin: 0; }
+  .toc-toggle { display: none; }
+  .sidebar-resize {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -4px;
+    width: 8px;
+    z-index: 20;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .sidebar-resize::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    transition: background 0.15s;
+  }
+  .sidebar-resize:hover::after,
+  .sidebar-resize:focus-visible::after,
+  .is-resizing .sidebar-resize::after { background: var(--accent); }
+  .is-resizing, .is-resizing * { cursor: col-resize !important; user-select: none !important; }
+
+  main { margin-left: var(--sidebar-w); padding: var(--space-8) var(--space-7) 160px; }
+  .doc { max-width: var(--wide); margin: 0 auto; }
+  /* Blocks default to a readable line length; only .wide blocks (big tables, grids) span --wide. */
+  .doc p, .doc ul, .doc ol, .doc-head h1, .box, details, table,
+  .stats, .callout, .compare, figure, pre { max-width: var(--measure); }
+  .doc .wide, .doc .wide > pre { max-width: none; }
+
+  .doc-head { padding-bottom: var(--space-6); margin-bottom: var(--space-7); border-bottom: 1px dashed var(--line); }
+  .doc-head h1 { margin: 0 0 var(--space-3); font: 600 34px/1.35 var(--sans); }
+  .doc-head .meta { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  section { scroll-margin-top: var(--space-5); margin-bottom: var(--space-8); }
+  h2 {
+    display: flex;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
+    font: 600 22px/1.4 var(--sans);
+  }
+  h2 .num { color: var(--accent); font-family: var(--mono); }
+  h3 { margin: var(--space-6) 0 var(--space-2); font: 600 17px/1.5 var(--sans); }
+  p { margin: 0 0 var(--space-4); }
+
+  /* Filled panel, not a dashed outline: dashed lines already mean rows, details and regions below. */
+  .box {
+    padding: var(--space-5);
+    margin: var(--space-5) 0;
+    background: var(--panel);
+  }
+  /* Scoped because mermaid renders its own .label groups. */
+  :is(.box, .callout, .compare) .label {
+    display: block;
+    margin-bottom: var(--space-2);
+    font: 600 12px var(--mono);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-5) 0;
+  }
+  .stat { padding: var(--space-4); background: var(--panel); }
+  .stat-label { font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .stat-value { margin: var(--space-1) 0; font: 600 30px/1.2 var(--sans); }
+  .stat-value small { font-size: 15px; font-weight: 400; }
+  /* The sign carries the direction; color only says whether that direction is good. */
+  .stat-delta { font: 600 13px/1.5 var(--mono); }
+  .stat-delta .vs { font-family: var(--sans); font-weight: 400; color: var(--muted); }
+  .is-good { color: var(--good-text); }
+  .is-bad { color: var(--bad-text); }
+
+  /* The English label is the non-color cue; the side bar and wash only reinforce it. */
+  .callout {
+    margin: var(--space-5) 0;
+    padding: var(--space-4) var(--space-5);
+    border-left: 4px solid var(--tone);
+    background: color-mix(in srgb, var(--tone) 8%, var(--bg));
+  }
+  .callout .label { color: var(--fg); }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.note { --tone: var(--accent); }
+  .callout.warning { --tone: var(--warning); }
+  .callout.danger { --tone: var(--critical); }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    margin: var(--space-5) 0;
+  }
+  .compare > div { padding: var(--space-4) var(--space-5); border: 1px dashed var(--line); }
+  .compare > .is-key { border: 1px solid var(--accent); }
+  .compare .label { color: var(--muted); }
+  .compare > .is-key .label { color: var(--accent); }
+  .compare ul { margin: 0; padding-left: var(--space-5); font-size: 15px; }
+
+  figure { margin: var(--space-5) 0; }
+  figure > img, figure > svg.shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { margin-top: var(--space-2); font-size: 13px; color: var(--muted); }
+
+  code { font: 0.88em var(--mono); }
+  :not(pre) > code { padding: 1px 4px; background: var(--panel); }
+  pre {
+    margin: var(--space-5) 0;
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+    background: var(--panel);
+    font: 14px/1.7 var(--mono);
+  }
+  pre code { font: inherit; }
+  pre.diff .add, pre.diff .del { display: inline-block; min-width: 100%; }
+  pre.diff .add { background: color-mix(in srgb, var(--good-text) 12%, transparent); }
+  pre.diff .del { background: color-mix(in srgb, var(--critical) 12%, transparent); }
+
+  /* Until mermaid loads, the source stays readable as a code block. */
+  pre.mermaid[data-processed] { padding: var(--space-4) 0; background: none; text-align: center; }
+  pre.mermaid .key rect, pre.mermaid .key polygon { fill: var(--accent) !important; stroke: var(--accent) !important; }
+  pre.mermaid .key .nodeLabel, pre.mermaid .key span { color: var(--on-accent) !important; }
+
+  .chart > figcaption { margin: 0 0 var(--space-1); font: 600 15px/1.5 var(--sans); color: var(--fg); }
+  .chart > figcaption .sub { display: block; font: 400 13px/1.5 var(--sans); color: var(--muted); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+  .chart-legend li { display: flex; align-items: center; gap: var(--space-2); }
+  .chart-legend .key { width: 10px; height: 10px; border-radius: 2px; }
+  .chart-legend .key.line { width: 14px; height: 2px; border-radius: 1px; }
+  .chart-plot { position: relative; }
+  .chart-plot svg { display: block; width: 100%; overflow: visible; }
+  .chart-plot svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .chart text { fill: var(--muted); font: 12px var(--mono); font-variant-numeric: tabular-nums; }
+  .chart text.val { fill: var(--fg); font-weight: 600; }
+  .chart .hit { fill: transparent; cursor: default; outline: none; }
+  .chart .hit:hover, .chart .hit:focus-visible { fill: var(--grid); fill-opacity: 0.6; }
+  .chart-tip {
+    position: absolute;
+    z-index: 5;
+    min-width: 120px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--fg) 12%, transparent);
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+  .chart-tip[hidden] { display: none; }
+  .chart-tip .x { color: var(--muted); }
+  .chart-tip .row { display: flex; align-items: center; gap: var(--space-2); }
+  .chart-tip .row b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .chart-tip .row span:last-child { color: var(--muted); }
+  .chart-tip .stroke { width: 12px; height: 2px; }
+  .chart details { margin-top: var(--space-3); }
+  .chart details table { margin: var(--space-2) 0 0; }
+  .chart-error { margin: var(--space-2) 0 0; font-size: 13px; color: var(--bad-text); }
+
+  ul.plain { padding-left: var(--space-5); }
+  ul.plain li { margin-bottom: var(--space-2); }
+  table { width: 100%; border-collapse: collapse; margin: var(--space-5) 0; font-size: 15px; }
+  th, td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; border-bottom: 1px dashed var(--line); }
+  /* Paths have no break points, so their min width becomes the full path and squeezes prose columns.
+     The script below adds break points after "/"; break-word only catches a single overlong segment. */
+  td code { overflow-wrap: break-word; }
+  th { font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--muted); }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  caption { caption-side: top; text-align: left; padding-bottom: var(--space-2); font-size: 13px; color: var(--muted); }
+
+  /* Ordered steps. Number, title and text sit together; the dashed rail carries the order. */
+  .flow { list-style: none; margin: var(--space-5) 0; padding: 0; counter-reset: flow; }
+  .flow > li {
+    position: relative;
+    counter-increment: flow;
+    padding: 0 0 var(--space-5) var(--space-7);
+  }
+  .flow > li::before {
+    content: counter(flow, decimal-leading-zero);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--bg);
+    font: 600 13px/1 var(--mono);
+    color: var(--muted);
+  }
+  .flow > li::after {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: 0;
+    left: 16px;
+    border-left: 1px dashed var(--line);
+  }
+  .flow > li:last-child { padding-bottom: 0; }
+  .flow > li:last-child::after { display: none; }
+  .flow h3 { margin: var(--space-1) 0 var(--space-1); }
+  .flow p { margin: 0 0 var(--space-2); }
+  .flow p:last-child { margin-bottom: 0; }
+  /* One key step per flow: the step the reader must not miss (where it breaks, what changes). */
+  .flow > li.is-key::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .flow > li.is-key h3 { color: var(--accent); }
+
+  details { margin: var(--space-4) 0; border: 1px dashed var(--line); padding: var(--space-3) var(--space-4); }
+  summary { cursor: pointer; font: 600 15px var(--sans); }
+
+  @media (max-width: 900px) {
+    .sidebar {
+      position: sticky;
+      inset: 0 auto auto;
+      width: auto;
+      z-index: 10;
+      background: var(--bg);
+      border-right: 0;
+      border-bottom: 1px dashed var(--line);
+    }
+    .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-5); border: 0; }
+    .sidebar-head .kicker { display: none; }
+    .sidebar-head .title { margin: 0; font-size: 16px; }
+    .toc-toggle {
+      display: block;
+      padding: var(--space-1) var(--space-3);
+      border: 1px dashed var(--line);
+      background: none;
+      font: 600 13px var(--mono);
+      color: var(--fg);
+    }
+    .toc, .sidebar-foot { display: none; }
+    .sidebar.is-open .toc { display: block; max-height: 60vh; border-top: 1px dashed var(--line); padding: var(--space-2) 0; }
+    main { margin-left: 0; padding: var(--space-6) var(--space-5) 120px; }
+    .sidebar-resize { display: none; }
+  }
+  @media (max-width: 640px) {
+    .compare { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+  @media print {
+    .sidebar { display: none; }
+    pre:not(.mermaid) { white-space: pre-wrap; }
+    main { margin: 0; padding: 0; }
+  }
+</style>
+<style>
+  /* Catalog only: switches themes for comparison. Reports pick one theme with data-theme. */
+  .theme-picker {
+    position: fixed;
+    top: var(--space-4);
+    right: var(--space-4);
+    z-index: 30;
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    font: 600 12px var(--mono);
+  }
+  .theme-picker button {
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .theme-picker button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  @media (max-width: 900px) { .theme-picker { top: auto; bottom: var(--space-4); } }
+  @media print { .theme-picker { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="theme-picker" role="group" aria-label="테마 비교">
+  <button type="button" data-set-theme="paper">paper</button>
+  <button type="button" data-set-theme="cotton">cotton</button>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-resize" role="separator" aria-orientation="vertical" aria-label="목차 너비 조절" tabindex="0"></div>
+  <div class="sidebar-head">
+    <div>
+      <div class="kicker">REPORT</div>
+      <div class="title">주간 배포 자동화</div>
+    </div>
+    <button class="toc-toggle" type="button" aria-expanded="false" aria-controls="toc">목차</button>
+  </div>
+  <nav class="toc" id="toc" aria-label="목차"><ol></ol></nav>
+  <dl class="sidebar-foot">
+    <dt>작성</dt><dd>권병준</dd>
+    <dt>갱신</dt><dd>2026-11-30 14:30 KST</dd>
+  </dl>
+</aside>
+
+<main>
+  <article class="doc">
+    <header class="doc-head">
+      <h1>주간 배포 자동화 도입 결과</h1>
+      <div class="meta">2026-11-30 14:30 KST / 대상: 팀장 / 관측 기간 2026-09-01 ~ 2026-11-28</div>
+    </header>
+
+    <section id="conclusion">
+      <h2>결론</h2>
+      <div class="box">
+        <span class="label">CONCLUSION</span>
+        <p>주간 배포를 스크립트 한 번으로 실행하도록 바꿨습니다. 배포 한 번에 걸리는 시간이 40분에서 12분으로 줄었고, 사람이 직접 하는 단계는 9개에서 2개가 됐습니다.</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">배포 소요 시간</div>
+          <div class="stat-value">12<small>분</small></div>
+          <div class="stat-delta is-good">-28분 <span class="vs">이전 방식 대비</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">직접 실행하는 단계</div>
+          <div class="stat-value">2<small>개</small></div>
+          <div class="stat-delta is-good">-7개 <span class="vs">이전 방식 대비</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">실패 후 복구 시간</div>
+          <div class="stat-value">5<small>분</small></div>
+          <div class="stat-delta is-good">-20분 <span class="vs">이전 방식 대비</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">배포 실패</div>
+          <div class="stat-value">1<small>회</small></div>
+          <div class="stat-delta is-bad">+1회 <span class="vs">이전 방식 대비</span></div>
+        </div>
+      </div>
+      <p>다음 단계로 승인 절차까지 자동화할지 정해야 합니다. 이번 분기 안에 결정이 필요합니다.</p>
+    </section>
+
+    <section id="evidence">
+      <h2>근거</h2>
+      <p>관측 기간 동안 배포는 이전 방식 6회, 새 방식 7회였습니다. 10월 13일 배포부터 새 방식을 썼습니다.</p>
+
+      <figure class="chart" data-type="line" data-unit="분">
+        <figcaption>배포 회차별 소요 시간<span class="sub">단위: 분, 배포 시작부터 상태 확인 완료까지</span></figcaption>
+        <script type="application/json">
+          {
+            "xLabel": "배포일",
+            "x": ["9/1", "9/8", "9/15", "9/22", "9/29", "10/6", "10/13", "10/20", "10/27", "11/3", "11/10", "11/17", "11/24"],
+            "series": [{ "name": "소요 시간", "values": [42, 39, 44, 38, 41, 36, 14, 12, 13, 11, 12, 12, 11] }]
+          }
+        </script>
+      </figure>
+
+      <figure class="chart" data-type="bar" data-unit="분">
+        <figcaption>단계별 평균 소요 시간<span class="sub">단위: 분, 배포 1회 기준</span></figcaption>
+        <script type="application/json">
+          {
+            "xLabel": "단계",
+            "x": ["빌드", "테스트", "승인 대기", "반영", "상태 확인"],
+            "series": [
+              { "name": "이전 방식", "values": [9, 12, 8, 6, 5] },
+              { "name": "새 방식", "values": [4, 3, 3, 1, 1] }
+            ]
+          }
+        </script>
+      </figure>
+
+      <table>
+        <caption>배포 1회 기준 평균값</caption>
+        <thead>
+          <tr><th>항목</th><th class="num">이전</th><th class="num">이후</th><th class="num">변화</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>배포 소요 시간</td><td class="num">40분</td><td class="num">12분</td><td class="num">-70%</td></tr>
+          <tr><td>직접 실행하는 단계</td><td class="num">9개</td><td class="num">2개</td><td class="num">-7개</td></tr>
+          <tr><td>실패 후 복구 시간</td><td class="num">25분</td><td class="num">5분</td><td class="num">-80%</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout note">
+        <span class="label">NOTE</span>
+        <p>승인 대기 시간은 담당자 응답 속도에 따라 달라서, 새 방식의 개선 폭에서 가장 불확실한 항목입니다.</p>
+      </div>
+
+      <details>
+        <summary>측정 방법</summary>
+        <p>배포 시작 명령부터 상태 확인이 끝날 때까지를 CI 로그 시각으로 계산했습니다.</p>
+      </details>
+    </section>
+
+    <section id="change">
+      <h2>바뀐 내용</h2>
+      <div class="compare">
+        <div>
+          <span class="label">BEFORE</span>
+          <ul>
+            <li>배포 문서를 보며 9단계를 직접 실행</li>
+            <li>실패하면 담당자가 이전 버전을 찾아 다시 배포</li>
+          </ul>
+        </div>
+        <div class="is-key">
+          <span class="label">AFTER</span>
+          <ul>
+            <li><code>deploy.sh</code> 한 번 실행 후 승인만 직접 처리</li>
+            <li>실패하면 직전 버전으로 자동 복구</li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="wide">
+        <pre class="mermaid">
+flowchart LR
+  A[빌드] --> B[테스트]
+  B --> C{승인}
+  C -->|승인| D[반영]:::key
+  C -->|반려| X[중단]
+  D --> E[상태 확인]
+  E -->|실패| R[직전 버전 복구]
+        </pre>
+        <figcaption>새 배포 흐름. 강조한 단계부터 스크립트가 자동으로 처리합니다.</figcaption>
+      </figure>
+
+      <p>배포 명령은 다음과 같이 바뀌었습니다. 인라인 코드는 <code>--rollback-on-fail</code>처럼 표시합니다.</p>
+      <pre class="diff"><code>- ./scripts/build.sh &amp;&amp; ./scripts/test.sh
+- # 승인 메일 확인 후 수동 실행
+- kubectl apply -f k8s/
++ ./scripts/deploy.sh --env prod --rollback-on-fail</code></pre>
+
+      <figure>
+        <svg class="shot" viewBox="0 0 720 220" role="img" aria-label="CI 파이프라인 화면 예시">
+          <rect width="720" height="220" fill="#ffffff"/>
+          <rect width="720" height="36" fill="#f2f2f2"/>
+          <text x="16" y="23" font-family="sans-serif" font-size="13" fill="#555">Pipeline #4821 · main</text>
+          <g font-family="sans-serif" font-size="12" fill="#333">
+            <rect x="24" y="80" width="120" height="44" rx="6" fill="#e7f4ea" stroke="#5aa469"/><text x="60" y="107">build</text>
+            <rect x="184" y="80" width="120" height="44" rx="6" fill="#e7f4ea" stroke="#5aa469"/><text x="224" y="107">test</text>
+            <rect x="344" y="80" width="120" height="44" rx="6" fill="#e7f4ea" stroke="#5aa469"/><text x="378" y="107">approve</text>
+            <rect x="504" y="80" width="120" height="44" rx="6" fill="#e7f4ea" stroke="#5aa469"/><text x="542" y="107">deploy</text>
+          </g>
+          <g stroke="#bbb"><line x1="144" y1="102" x2="184" y2="102"/><line x1="304" y1="102" x2="344" y2="102"/><line x1="464" y1="102" x2="504" y2="102"/></g>
+          <text x="24" y="170" font-family="sans-serif" font-size="12" fill="#777">Duration 11m 42s</text>
+        </svg>
+        <figcaption>11월 24일 배포의 CI 화면. 네 단계가 한 파이프라인에서 이어서 실행됩니다.</figcaption>
+      </figure>
+    </section>
+
+    <section id="process">
+      <h2>진행 과정</h2>
+      <ol class="flow">
+        <li>
+          <h3>수동 단계 정리</h3>
+          <p>배포 문서에 흩어진 9개 단계를 실제 실행 순서대로 다시 적었습니다.</p>
+        </li>
+        <li class="is-key">
+          <h3>스크립트로 묶기</h3>
+          <p>사람의 판단이 필요 없는 7개 단계를 스크립트 하나로 합쳤습니다. 소요 시간이 줄어든 것은 이 단계 덕분입니다.</p>
+        </li>
+        <li>
+          <h3>실패 시 되돌리기 추가</h3>
+          <p>중간에 실패하면 직전 버전으로 자동으로 되돌아가게 했습니다.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="risk">
+      <h2>위험과 되돌리기</h2>
+      <p>상태 확인이 실패하면 스크립트가 직전 버전을 다시 반영합니다.</p>
+      <figure>
+        <pre class="mermaid">
+sequenceDiagram
+  participant S as deploy.sh
+  participant K as 클러스터
+  participant M as 상태 확인
+  S->>K: 새 버전 반영
+  K->>M: 헬스 체크 요청
+  M-->>S: 실패
+  S->>K: 직전 버전 반영
+  Note over S,K: 복구까지 평균 5분
+        </pre>
+        <figcaption>실패했을 때 자동 복구 순서</figcaption>
+      </figure>
+      <div class="callout warning">
+        <span class="label">WARNING</span>
+        <p>DB 마이그레이션이 포함된 배포는 자동 복구 대상이 아닙니다. 이 경우 기존 수동 문서대로 되돌려야 합니다.</p>
+      </div>
+      <div class="callout danger">
+        <span class="label">DANGER</span>
+        <p><code>--skip-check</code> 옵션으로 실행하면 상태 확인을 건너뛰어 실패해도 복구되지 않습니다. 운영 배포에서는 쓰지 않습니다.</p>
+      </div>
+    </section>
+
+    <section id="unverified">
+      <h2>확인하지 않은 것</h2>
+      <ul class="plain">
+        <li>긴급 배포(핫픽스) 상황에서의 소요 시간</li>
+        <li>다른 팀 서비스에 적용했을 때의 효과</li>
+      </ul>
+    </section>
+
+    <section id="refs">
+      <h2>참고</h2>
+      <ul class="plain">
+        <li><a href="#">배포 스크립트 저장소</a></li>
+        <li><a href="#">CI 실행 기록</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<script>
+(() => {
+  // Let table paths wrap after "/" instead of mid-name. Plain-text code only, so markup is never re-parsed.
+  document.querySelectorAll('td code').forEach(el => {
+    if (el.children.length || !el.textContent.includes('/')) return;
+    const parts = el.textContent.split('/');
+    el.textContent = '';
+    parts.forEach((part, i) => {
+      el.append(i < parts.length - 1 ? part + '/' : part);
+      if (i < parts.length - 1) el.append(document.createElement('wbr'));
+    });
+  });
+
+  document.querySelectorAll('pre.diff code').forEach(code => {
+    const lines = code.textContent.split('\n');
+    code.textContent = '';
+    lines.forEach((line, i) => {
+      const span = document.createElement('span');
+      if (line.startsWith('+')) span.className = 'add';
+      if (line.startsWith('-')) span.className = 'del';
+      span.textContent = line;
+      code.append(span);
+      if (i < lines.length - 1) code.append('\n');
+    });
+  });
+
+  const sections = [...document.querySelectorAll('.doc section[id]')];
+  const list = document.querySelector('#toc ol');
+
+  sections.forEach((sec, i) => {
+    const h2 = sec.querySelector('h2');
+    const num = String(i + 1).padStart(2, '0');
+    const title = h2.textContent.trim();
+    h2.insertAdjacentHTML('afterbegin', `<span class="num">${num}</span>`);
+    list.insertAdjacentHTML('beforeend', `<li><a href="#${sec.id}">${title}</a></li>`);
+  });
+
+  const links = new Map([...list.querySelectorAll('a')].map(a => [a.hash.slice(1), a]));
+  const setCurrent = id => links.forEach((a, key) => a.setAttribute('aria-current', key === id));
+
+  // A thin band near the top of the viewport decides the current section, so a short section is not skipped.
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) setCurrent(e.target.id); });
+  }, { rootMargin: '-20% 0px -75% 0px' });
+  sections.forEach(s => spy.observe(s));
+  setCurrent(sections[0].id);
+
+  // Short closing sections never reach the band above, so the page bottom marks the last one.
+  addEventListener('scroll', () => {
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+      setCurrent(sections[sections.length - 1].id);
+    }
+  }, { passive: true });
+
+
+  const sidebar = document.getElementById('sidebar');
+  const toggle = sidebar.querySelector('.toc-toggle');
+  toggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', open);
+  });
+  list.addEventListener('click', e => {
+    if (e.target.closest('a')) {
+      sidebar.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', false);
+    }
+  });
+})();
+</script>
+<script>
+(() => {
+  const KEY = 'report-sidebar-width';
+  const MIN = 180;
+  const root = document.documentElement;
+  const handle = document.querySelector('.sidebar-resize');
+  if (!handle) return;
+  const panel = handle.parentElement;
+
+  const max = () => Math.round(Math.min(480, innerWidth * 0.5));
+  const clamp = w => Math.round(Math.min(max(), Math.max(MIN, w)));
+  const current = () => Math.round(panel.getBoundingClientRect().width);
+  const sync = () => {
+    handle.setAttribute('aria-valuemax', max());
+    handle.setAttribute('aria-valuenow', current());
+  };
+  // Kept apart from the applied width so a narrow window clamps the view without overwriting the preference.
+  let chosen = null;
+  const apply = w => {
+    root.style.setProperty('--sidebar-w', clamp(w) + 'px');
+    sync();
+  };
+  // localStorage throws in sandboxed or storage-blocked frames; resizing still works for the session.
+  const save = w => { try { localStorage.setItem(KEY, w); } catch (e) {} };
+  const reset = () => {
+    chosen = null;
+    root.style.removeProperty('--sidebar-w');
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    sync();
+  };
+
+  handle.setAttribute('aria-valuemin', MIN);
+  try { chosen = Number(localStorage.getItem(KEY)) || null; } catch (e) {}
+  if (chosen) apply(chosen); else sync();
+
+  addEventListener('resize', () => { if (chosen) apply(chosen); else sync(); });
+
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    const left = panel.getBoundingClientRect().left;
+    const start = current();
+    let width = start;
+    const move = ev => { width = clamp(ev.clientX - left); apply(width); };
+    const end = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+      root.classList.remove('is-resizing');
+      if (width !== start) { chosen = width; save(width); }
+    };
+    root.classList.add('is-resizing');
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+  });
+
+  handle.addEventListener('dblclick', reset);
+
+  handle.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = (e.shiftKey ? 40 : 10) * (e.key === 'ArrowRight' ? 1 : -1);
+    const before = current();
+    const next = clamp(before + step);
+    apply(next);
+    if (next !== before) { chosen = next; save(next); }
+  });
+})();
+</script>
+<script>
+(() => {
+  // Charts are drawn as plain SVG so a report still renders offline and in print.
+  const NS = 'http://www.w3.org/2000/svg';
+  const HEIGHT = 240;
+  const svgEl = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.append(n);
+    return n;
+  };
+  const htmlEl = (tag, className, text) => {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const fmt = v => v.toLocaleString('ko-KR');
+  const seriesColor = j => `var(--series-${j + 1})`;
+
+  const niceTicks = max => {
+    const rough = max / 4;
+    const mag = 10 ** Math.floor(Math.log10(rough));
+    const norm = rough / mag;
+    const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    const top = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let t = 0; t <= top + step / 2; t += step) ticks.push(t);
+    return ticks;
+  };
+
+  // Rounded only at the data end so every bar still meets one flat baseline.
+  const columnPath = (x, y, w, h) => {
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  };
+
+  function setup(fig) {
+    const data = JSON.parse(fig.querySelector('script[type="application/json"]').textContent);
+    if (data.series.length > 3) throw new Error('계열은 3개까지입니다.');
+    if (data.series.some(s => s.values.length !== data.x.length)) throw new Error('values 개수가 x 개수와 다릅니다.');
+    if (data.series.some(s => s.values.some(v => typeof v !== 'number' || v < 0))) {
+      throw new Error('값은 0 이상의 숫자여야 합니다. 음수나 빈 값이 있으면 표로 씁니다.');
+    }
+    const title = [...(fig.querySelector('figcaption')?.childNodes || [])].map(n => n.textContent.trim()).filter(Boolean).join(', ');
+    const type = fig.dataset.type === 'line' ? 'line' : 'bar';
+    const unit = fig.dataset.unit || '';
+    const withUnit = v => fmt(v) + unit;
+
+    if (data.series.length > 1) {
+      const legend = htmlEl('ul', 'chart-legend');
+      data.series.forEach((s, j) => {
+        const li = htmlEl('li');
+        const key = htmlEl('span', type === 'line' ? 'key line' : 'key');
+        key.style.background = seriesColor(j);
+        li.append(key, htmlEl('span', '', s.name));
+        legend.append(li);
+      });
+      fig.append(legend);
+    }
+
+    const plot = htmlEl('div', 'chart-plot');
+    const tip = htmlEl('div', 'chart-tip');
+    tip.hidden = true;
+    plot.append(tip);
+    fig.append(plot);
+
+    // Tooltips only add convenience; every value is also in this table.
+    const details = htmlEl('details');
+    details.append(htmlEl('summary', '', '표로 보기'));
+    const table = htmlEl('table');
+    const headRow = htmlEl('tr');
+    headRow.append(htmlEl('th', '', data.xLabel || ''));
+    data.series.forEach(s => headRow.append(htmlEl('th', 'num', s.name)));
+    table.appendChild(htmlEl('thead')).append(headRow);
+    const tbody = table.appendChild(htmlEl('tbody'));
+    data.x.forEach((x, i) => {
+      const tr = htmlEl('tr');
+      tr.append(htmlEl('td', '', x));
+      data.series.forEach(s => tr.append(htmlEl('td', 'num', withUnit(s.values[i]))));
+      tbody.append(tr);
+    });
+    details.append(table);
+    fig.append(details);
+
+    const showTip = (i, anchorX) => {
+      tip.textContent = '';
+      tip.append(htmlEl('div', 'x', data.x[i]));
+      data.series.forEach((s, j) => {
+        const row = htmlEl('div', 'row');
+        const stroke = htmlEl('span', 'stroke');
+        stroke.style.background = seriesColor(j);
+        row.append(stroke, htmlEl('b', '', withUnit(s.values[i])), htmlEl('span', '', s.name));
+        tip.append(row);
+      });
+      tip.hidden = false;
+      const width = plot.clientWidth;
+      const left = anchorX + 12 + tip.offsetWidth > width ? anchorX - 12 - tip.offsetWidth : anchorX + 12;
+      tip.style.left = Math.max(0, left) + 'px';
+      tip.style.top = '8px';
+    };
+    const hideTip = () => { tip.hidden = true; };
+
+    let drawnWidth = 0;
+    const draw = () => {
+      const W = plot.clientWidth;
+      if (!W || W === drawnWidth) return;
+      drawnWidth = W;
+      plot.querySelector('svg')?.remove();
+
+      const m = { top: 20, right: type === 'line' ? 48 : 8, bottom: 28, left: 40 };
+      const iw = W - m.left - m.right;
+      const ih = HEIGHT - m.top - m.bottom;
+      const max = Math.max(...data.series.flatMap(s => s.values)) || 1;
+      const ticks = niceTicks(max);
+      const top = ticks[ticks.length - 1];
+      const y = v => m.top + ih - (v / top) * ih;
+      const n = data.x.length;
+
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${HEIGHT}`, height: HEIGHT, role: type === 'line' ? 'img' : 'group', 'aria-label': title });
+      plot.prepend(svg);
+      const every = Math.ceil(n / Math.max(1, Math.floor(iw / 56)));
+      const showLabel = i => i % every === 0 || (i === n - 1 && (n - 1) % every >= every / 2);
+
+      ticks.forEach(t => {
+        svgEl('line', { x1: m.left, x2: W - m.right, y1: y(t), y2: y(t), stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', 'shape-rendering': 'crispEdges' }, svg)
+          .style.stroke = t === 0 ? 'var(--axis)' : 'var(--grid)';
+        svgEl('text', { x: m.left - 8, y: y(t) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(t);
+      });
+
+      if (type === 'bar') {
+        const k = data.series.length;
+        const band = iw / n;
+        const barW = Math.min(24, (band * 0.7 - (k - 1) * 2) / k);
+        const groupW = k * barW + (k - 1) * 2;
+        data.x.forEach((label, i) => {
+          const gx = m.left + i * band + (band - groupW) / 2;
+          const hit = svgEl('rect', { class: 'hit', x: m.left + i * band, y: m.top, width: band, height: ih, tabindex: 0,
+            'aria-label': `${label} ` + data.series.map(s => `${s.name} ${withUnit(s.values[i])}`).join(', ') }, svg);
+          const show = () => showTip(i, m.left + (i + 0.5) * band);
+          hit.addEventListener('pointerenter', show);
+          hit.addEventListener('focus', show);
+          hit.addEventListener('pointerleave', hideTip);
+          hit.addEventListener('blur', hideTip);
+          data.series.forEach((s, j) => {
+            const v = s.values[i];
+            const bx = gx + j * (barW + 2);
+            const bar = svgEl('path', { d: columnPath(bx, y(v), barW, y(0) - y(v)), 'pointer-events': 'none' }, svg);
+            bar.style.fill = seriesColor(j);
+            // Single series only: value on the cap. Grouped bars leave values to the tooltip and table.
+            if (k === 1) svgEl('text', { class: 'val', x: bx + barW / 2, y: y(v) - 6, 'text-anchor': 'middle' }, svg).textContent = fmt(v);
+          });
+          if (showLabel(i)) svgEl('text', { x: m.left + (i + 0.5) * band, y: HEIGHT - 8, 'text-anchor': 'middle' }, svg).textContent = label;
+        });
+        return;
+      }
+
+      const x = i => m.left + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+      data.x.forEach((label, i) => {
+        if (!showLabel(i)) return;
+        svgEl('text', { x: x(i), y: HEIGHT - 8, 'text-anchor': 'middle' }, svg).textContent = label;
+      });
+      const endYs = [];
+      data.series.forEach((s, j) => {
+        const path = svgEl('path', { d: s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(''), fill: 'none', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+        path.style.stroke = seriesColor(j);
+        const last = s.values[n - 1];
+        const dot = svgEl('circle', { cx: x(n - 1), cy: y(last), r: 4, 'stroke-width': 2 }, svg);
+        dot.style.fill = seriesColor(j);
+        dot.style.stroke = 'var(--bg)';
+        // Colliding end labels are dropped rather than nudged; the legend and tooltip still carry them.
+        if (endYs.every(ey => Math.abs(ey - y(last)) > 14)) {
+          svgEl('text', { class: 'val', x: x(n - 1) + 10, y: y(last) + 4 }, svg).textContent = withUnit(last);
+          endYs.push(y(last));
+        }
+      });
+
+      const cross = svgEl('line', { y1: m.top, y2: m.top + ih, visibility: 'hidden', 'pointer-events': 'none' }, svg);
+      cross.style.stroke = 'var(--axis)';
+      const marks = data.series.map((s, j) => {
+        const c = svgEl('circle', { r: 4, 'stroke-width': 2, visibility: 'hidden', 'pointer-events': 'none' }, svg);
+        c.style.fill = seriesColor(j);
+        c.style.stroke = 'var(--bg)';
+        return c;
+      });
+      let index = n - 1;
+      const showAt = i => {
+        index = i;
+        cross.setAttribute('x1', x(i));
+        cross.setAttribute('x2', x(i));
+        cross.setAttribute('visibility', 'visible');
+        marks.forEach((c, j) => {
+          c.setAttribute('cx', x(i));
+          c.setAttribute('cy', y(data.series[j].values[i]));
+          c.setAttribute('visibility', 'visible');
+        });
+        showTip(i, x(i));
+      };
+      const hide = () => {
+        cross.setAttribute('visibility', 'hidden');
+        marks.forEach(c => c.setAttribute('visibility', 'hidden'));
+        hideTip();
+      };
+      const overlay = svgEl('rect', { x: m.left - 12, y: 0, width: iw + 24, height: HEIGHT, fill: 'transparent' }, svg);
+      overlay.addEventListener('pointermove', e => {
+        const px = (e.clientX - svg.getBoundingClientRect().left) * (W / svg.getBoundingClientRect().width);
+        showAt(Math.max(0, Math.min(n - 1, Math.round(((px - m.left) / iw) * (n - 1)))));
+      });
+      overlay.addEventListener('pointerleave', hide);
+      svg.setAttribute('tabindex', 0);
+      svg.addEventListener('focus', () => showAt(index));
+      svg.addEventListener('blur', hide);
+      svg.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        showAt(Math.max(0, Math.min(n - 1, index + (e.key === 'ArrowRight' ? 1 : -1))));
+      });
+    };
+
+    new ResizeObserver(draw).observe(plot);
+  }
+
+  document.querySelectorAll('figure.chart').forEach(fig => {
+    // One malformed chart must not stop the charts after it.
+    try {
+      setup(fig);
+    } catch (err) {
+      fig.append(htmlEl('p', 'chart-error', `그래프를 그리지 못했습니다: ${err.message}`));
+    }
+  });
+})();
+</script>
+<script type="module">
+  // Mermaid needs the network; if it fails to load, the diagram source stays visible as a code block.
+  const nodes = [...document.querySelectorAll('pre.mermaid')];
+  if (nodes.length) {
+    nodes.forEach(n => { n.dataset.src = n.textContent; });
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+
+    // Mermaid parses only hex/rgb colors, so theme variables (some are color-mix) are resolved first.
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    const resolve = name => {
+      probe.style.color = `var(${name})`;
+      const c = getComputedStyle(probe).color;
+      const srgb = c.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/);
+      return srgb ? `rgb(${srgb.slice(1, 4).map(v => Math.round(v * 255)).join(',')})` : c;
+    };
+
+    const render = async () => {
+      const css = getComputedStyle(document.documentElement);
+      const [bg, fg, panel, muted, line, accent] = ['--bg', '--fg', '--panel', '--muted', '--line', '--accent'].map(resolve);
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        // Shrinking a wide diagram to the text column makes labels unreadable; the pre scrolls instead.
+        flowchart: { useMaxWidth: false },
+        sequence: { useMaxWidth: false },
+        fontFamily: css.getPropertyValue('--sans'),
+        themeVariables: {
+          fontSize: '15px',
+          background: bg,
+          primaryColor: panel,
+          primaryTextColor: fg,
+          primaryBorderColor: line,
+          secondaryColor: panel,
+          tertiaryColor: bg,
+          lineColor: muted,
+          textColor: fg,
+          edgeLabelBackground: bg,
+          clusterBkg: bg,
+          clusterBorder: line,
+          actorBkg: panel,
+          actorBorder: line,
+          actorTextColor: fg,
+          actorLineColor: line,
+          signalColor: fg,
+          signalTextColor: fg,
+          noteBkgColor: bg,
+          noteBorderColor: accent,
+          noteTextColor: fg,
+          activationBkgColor: panel,
+        },
+      });
+      nodes.forEach(n => {
+        n.removeAttribute('data-processed');
+        n.textContent = n.dataset.src;
+      });
+      await mermaid.run({ nodes });
+    };
+
+    // Renders are chained so a quick theme switch cannot reset nodes mid-render.
+    let queue = render();
+    await queue;
+    addEventListener('report:themechange', () => { queue = queue.catch(() => {}).then(render); });
+  }
+</script>
+<script>
+(() => {
+  const root = document.documentElement;
+  const buttons = document.querySelectorAll('[data-set-theme]');
+  const set = name => {
+    root.dataset.theme = name;
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.setTheme === name));
+    dispatchEvent(new Event('report:themechange'));
+  };
+  buttons.forEach(b => b.addEventListener('click', () => set(b.dataset.setTheme)));
+  addEventListener('keydown', e => {
+    if (e.key === 't' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, textarea')) set(root.dataset.theme === 'cotton' ? 'paper' : 'cotton');
+  });
+  set(root.dataset.theme);
+})();
+</script>
+</body>
+</html>
