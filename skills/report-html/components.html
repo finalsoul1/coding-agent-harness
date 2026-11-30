@@ -277,6 +277,9 @@
   td code { overflow-wrap: break-word; }
   th { font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--muted); }
   td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  /* Browsers break after a hyphen, so a narrow column splits values like 07-17 or -70%.
+     Headers stay wrappable so a long header cannot push the table past a narrow screen. */
+  td.num, td.nowrap { white-space: nowrap; }
   caption { caption-side: top; text-align: left; padding-bottom: var(--space-2); font-size: 13px; color: var(--muted); }
 
   /* Ordered steps. Number, title and text sit together; the dashed rail carries the order. */
@@ -868,6 +871,8 @@ sequenceDiagram
       if (!W || W === drawnWidth) return;
       drawnWidth = W;
       plot.querySelector('svg')?.remove();
+      // An open tooltip keeps its old position and can overflow the new width.
+      hideTip();
 
       const m = { top: 20, right: type === 'line' ? 48 : 8, bottom: 28, left: 40 };
       const iw = W - m.left - m.right;
