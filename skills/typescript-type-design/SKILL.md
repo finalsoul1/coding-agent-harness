@@ -5,14 +5,14 @@ description: 잘못된 상태를 표현하기 어렵도록 TypeScript 타입 모
 
 # TypeScript 타입 설계
 
-의도한 런타임 불변조건을 강제하는 가장 작은 변경으로 타입 모델을 개선한다.
+의도한 런타임 invariant를 강제하는 가장 작은 변경으로 타입 모델을 개선한다.
 
 ## 작업 순서
 
 1. 설치된 TypeScript 버전, 관련 compiler option, 기존 모델, 공개 API 제약을 확인한다.
-2. 현재 모델이 표현하지 못하는 불변조건이나 허용하는 잘못된 상태를 명시한다.
+2. 현재 모델이 표현하지 못하는 invariant나 허용하는 잘못된 상태를 명시한다.
 3. 데이터가 생성, parse, narrowing, 소비되는 경계를 찾는다.
-4. 불변조건을 강제하는 가장 작은 타입 변경과 런타임 변경을 선택한다.
+4. invariant를 강제하는 가장 작은 타입 변경과 런타임 변경을 선택한다.
 5. 관련 생성부와 소비부만 수정하고 관계없는 refactoring은 하지 않는다.
 6. 가장 좁은 범위의 type check와 test를 실행한다.
 
@@ -21,7 +21,7 @@ description: 잘못된 상태를 표현하기 어렵도록 TypeScript 타입 모
 - 특정 상태에서만 일부 field가 유효하면 `discriminated union`을 사용한다.
 - 모든 union member를 처리해야 하면 exhaustive checking을 사용한다.
 - 외부 데이터는 `unknown`으로 받고 신뢰할 수 있는 타입에 할당하기 전에 경계에서 검증하거나 narrowing한다.
-- `any`, type assertion, non-null assertion이 실제 불변조건 위반을 숨기면 제거하거나 대체한다.
+- `any`, type assertion, non-null assertion이 실제 invariant 위반을 숨기면 제거하거나 대체한다.
 - 값을 widening하지 않고 검증해야 하면 `satisfies`로 inference를 보존한다.
 - generic은 입력, 출력, member 사이의 실제 관계를 표현할 때만 사용한다.
 - optional, `undefined`, `null`은 편의가 아니라 도메인 의미에 따라 구분한다.

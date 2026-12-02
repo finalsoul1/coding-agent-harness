@@ -5,7 +5,7 @@ description: TanStack Query의 server state, query key, query function, cache po
 
 # TanStack Query
 
-설치된 버전과 프로젝트 관례를 기준으로 server state의 소유권, freshness, 갱신 경계를 명확하게 만든다.
+설치된 버전과 프로젝트 관례를 기준으로 server state의 owner, freshness, 갱신 경계를 명확하게 만든다.
 
 ## 작업 순서
 
