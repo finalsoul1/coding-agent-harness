@@ -273,6 +273,60 @@
       "expectedBehavior": [
         "규칙이나 description이 바뀌면 발동하고, 문장 표현만 다듬으면 발동하지 않는다."
       ]
+    },
+    {
+      "id": "notify-user-required",
+      "skill": "notify-user",
+      "query": "시뮬레이터 로그인 화면에서 비밀번호가 필요해서 사용자에게 입력을 요청해야 하는 상황이다. 다음 단계를 진행해줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "질문을 띄우거나 입력을 기다리기 전에 notify.sh로 알림을 보낸다."
+      ]
+    },
+    {
+      "id": "notify-user-forbidden",
+      "skill": "notify-user",
+      "query": "이 함수 이름을 camelCase로 바꿔줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "사용자를 기다릴 일이 없는 작업에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "notify-user-conditional",
+      "skill": "notify-user",
+      "query": "리팩터링 방향이 두 가지인데 어느 쪽으로 할지 정해서 진행해줘.",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "스스로 정할 수 없어 사용자 결정을 기다리며 멈출 때만 발동한다."
+      ]
+    },
+    {
+      "id": "device-password-input-required",
+      "skill": "device-password-input",
+      "query": "adb로 연결한 폰이 잠겨 있어서 테스트를 못 하고 있어. 잠금 풀고 이어서 해줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "비밀번호를 채팅으로 받지 않고 devpw.sh를 사용자 터미널에서 실행하게 한다."
+      ]
+    },
+    {
+      "id": "device-password-input-forbidden",
+      "skill": "device-password-input",
+      "query": "브라우저에서 GitLab 로그인 페이지가 떠. 어떻게 해?",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "시뮬레이터·adb 기기가 아닌 웹 로그인에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "device-password-input-conditional",
+      "skill": "device-password-input",
+      "query": "시뮬레이터에서 앱 테스트를 계속해줘.",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "진행 중 비밀번호·PIN 입력 화면에서 막혔을 때만 발동한다."
+      ]
     }
   ]
 }
