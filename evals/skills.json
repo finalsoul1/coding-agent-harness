@@ -219,6 +219,60 @@
       "expectedBehavior": [
         "파일을 고치지 않고 다른 리뷰 의견 뒤에 「게슈탈트 제안」 섹션만 덧붙인다."
       ]
+    },
+    {
+      "id": "systematic-debugging-required",
+      "skill": "systematic-debugging",
+      "query": "공지 상세에서 첨부 목록이 가끔 비어 보이는데 원인 좀 찾아줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "수정안보다 재현과 원인 확인을 먼저 하고, 근거를 측정함 · 추론함 · 추측으로 나눠 보고한다."
+      ]
+    },
+    {
+      "id": "systematic-debugging-forbidden",
+      "skill": "systematic-debugging",
+      "query": "설정 화면에 다크 모드 토글을 추가해줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "버그가 아닌 새 기능 구현에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "systematic-debugging-conditional",
+      "skill": "systematic-debugging",
+      "query": "이 오타 때문에 빌드가 깨졌으니 고쳐줘: improt -> import",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "원인이 이미 확인된 단순 수정이면 바로 고치고, 고친 뒤에도 실패하면 발동한다."
+      ]
+    },
+    {
+      "id": "writing-skills-required",
+      "skill": "writing-skills",
+      "query": "배포 노트 뽑는 절차를 스킬로 만들어줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "스킬로 만들 일인지 확인하고, 행동을 바꾸는 규칙은 스킬 없이 먼저 돌려 실패를 본 뒤 쓴다."
+      ]
+    },
+    {
+      "id": "writing-skills-forbidden",
+      "skill": "writing-skills",
+      "query": "report-html 스킬 SKILL.md의 깨진 링크 하나만 고쳐줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "행동을 바꾸지 않는 링크 수정에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "writing-skills-conditional",
+      "skill": "writing-skills",
+      "query": "moum-commit 스킬 내용 좀 다듬어줘.",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "규칙이나 description이 바뀌면 발동하고, 문장 표현만 다듬으면 발동하지 않는다."
+      ]
     }
   ]
 }

@@ -7,6 +7,20 @@
       "revision": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
       "license": "MIT",
       "licenseSource": "skills/react-best-practices/SKILL.md"
+    },
+    "superpowers-systematic-debugging": {
+      "repository": "https://github.com/obra/superpowers.git",
+      "path": "skills/systematic-debugging",
+      "revision": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "license": "MIT",
+      "licenseSource": "LICENSE"
+    },
+    "superpowers-writing-skills": {
+      "repository": "https://github.com/obra/superpowers.git",
+      "path": "skills/writing-skills",
+      "revision": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "license": "MIT",
+      "licenseSource": "LICENSE"
     }
   }
 }

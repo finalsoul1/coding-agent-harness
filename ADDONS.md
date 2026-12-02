@@ -4,4 +4,3 @@
 
 | 이름 | 설명 | 공식 source |
 | --- | --- | --- |
-| Superpowers | brainstorming, TDD, debugging, code review를 연결하는 개발 workflow | [obra/superpowers](https://github.com/obra/superpowers) |
