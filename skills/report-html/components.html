@@ -662,19 +662,21 @@ sequenceDiagram
   const links = new Map([...list.querySelectorAll('a')].map(a => [a.hash.slice(1), a]));
   const setCurrent = id => links.forEach((a, key) => a.setAttribute('aria-current', key === id));
 
+  // Short closing sections never reach the band below, so the page bottom marks the last one.
+  // The observer can fire after the scroll event, so both go through update() to avoid undoing it.
+  const lastId = sections[sections.length - 1].id;
+  const atBottom = () => scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  let bandId = sections[0].id;
+  const update = () => setCurrent(atBottom() ? lastId : bandId);
+
   // A thin band near the top of the viewport decides the current section, so a short section is not skipped.
   const spy = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) setCurrent(e.target.id); });
+    entries.forEach(e => { if (e.isIntersecting) bandId = e.target.id; });
+    update();
   }, { rootMargin: '-20% 0px -75% 0px' });
   sections.forEach(s => spy.observe(s));
-  setCurrent(sections[0].id);
-
-  // Short closing sections never reach the band above, so the page bottom marks the last one.
-  addEventListener('scroll', () => {
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
-      setCurrent(sections[sections.length - 1].id);
-    }
-  }, { passive: true });
+  update();
+  addEventListener('scroll', update, { passive: true });
 
 
   const sidebar = document.getElementById('sidebar');
