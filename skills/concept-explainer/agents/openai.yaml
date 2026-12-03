@@ -1,0 +1,4 @@
+interface:
+  display_name: "개념 설명"
+  short_description: "개념과 수준을 받아 원리와 예시로 설명하고 이해를 점검"
+  default_prompt: "$concept-explainer 개념=\"클로저\" 수준=\"JavaScript 입문자\" 배경지식=\"함수와 변수\""
