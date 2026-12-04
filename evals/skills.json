@@ -327,6 +327,33 @@
       "expectedBehavior": [
         "진행 중 비밀번호·PIN 입력 화면에서 막혔을 때만 발동한다."
       ]
+    },
+    {
+      "id": "slop-review-required",
+      "skill": "slop-review",
+      "query": "이 브랜치 리팩터링하면서 남긴 잔재나 중복 구현 없는지 슬롭 점검해줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "package.json 의존성과 같은 기능의 재구현, 쓰는 곳 없이 남긴 사본, 실패할 수 없는 테스트를 확인한다."
+      ]
+    },
+    {
+      "id": "slop-review-forbidden",
+      "skill": "slop-review",
+      "query": "이 함수에 날짜 포맷 옵션 하나만 추가해줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "리뷰나 점검이 아닌 단순 기능 수정에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "slop-review-conditional",
+      "skill": "slop-review",
+      "query": "이 diff 리뷰해줘.",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "MR·커밋 전 리뷰처럼 코드 품질까지 보는 리뷰에서만 발동하고, 특정 버그 확인만 요청하면 발동하지 않는다."
+      ]
     }
   ]
 }

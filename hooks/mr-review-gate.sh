@@ -63,6 +63,8 @@ if [ -f "$skill" ]; then
 else
   criteria="리뷰 기준은 정확성 버그, 보안, 기존 동작 회귀, 저장소 규칙(CLAUDE.md/AGENTS.md) 위반이다."
 fi
+slop="$HOME/.claude/skills/slop-review/SKILL.md"
+[ -f "$slop" ] && criteria="$criteria 슬롭 기준은 $slop 를 읽고 따르게 한다."
 
 printf -v msg '%s 브랜치는 아직 MR/PR 전 리뷰를 거치지 않았다. 생성 전에 다음을 한다.\n1. Agent 도구로 리뷰 서브에이전트를 띄워 base 브랜치 대비 이 브랜치의 diff 를 리뷰하게 한다. %s 주석도 함께 보게 한다. diff 가 추가·변경한 주석과 바뀐 코드 주변의 기존 주석을 확장자·위치(줄 끝 주석 포함)와 관계없이 "왜만 남긴다" 규칙으로 보고, 코드를 반복하거나 바뀐 코드와 맞지 않거나 역할 설명·핸드오프·TODO 인 주석을 지적한다. 서브에이전트는 코드를 고치지 않고 지적만 보고한다.\n2. 지적을 검토해 타당한 것만 고친다. 고치지 않은 지적은 이유와 함께 사용자에게 보고한다.\n3. mkdir -p "%s" && touch "%s" 로 통과를 기록하고 MR/PR 생성을 다시 호출한다.\n사용자가 리뷰를 건너뛰라고 명시한 경우에만 1~2 를 생략한다.' \
   "$branch" "$criteria" "$(dirname "$marker")" "$marker"
