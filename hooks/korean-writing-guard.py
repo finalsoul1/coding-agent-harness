@@ -3,8 +3,11 @@
 # MCP writes, user questions, chat replies). CLAUDE.md alone kept getting skipped.
 #
 # The skill counts as loaded from its invocation until the next compaction.
-# Re-invoking per turn would re-inject ~35KB every turn; once loaded it stays in
-# context, so a one-line per-turn reminder drives the per-revision re-check instead.
+# Re-invoking per turn would re-inject the whole SKILL.md every turn; once loaded it
+# stays in context, so a one-line per-turn reminder drives the per-revision re-check.
+#
+# The skill is an add-on from another repo. Without it installed, every Korean
+# output would be denied with no way to comply, so the guard stays silent.
 #
 # Fails open (no output) on anything unexpected so it never wedges a session.
 import json
@@ -138,6 +141,8 @@ def user_prompt_submit(data, entries):
 
 def main():
     if os.environ.get("KOREAN_WRITING_GUARD") == "off":
+        return
+    if not os.path.isfile(os.path.expanduser("~/.claude/skills/%s/SKILL.md" % SKILL)):
         return
     data = json.load(sys.stdin)
     transcript = data.get("transcript_path")

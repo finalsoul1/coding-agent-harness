@@ -56,7 +56,7 @@ Codex에는 대응하는 hook과 output style 기능이 없어 Skill과 전역 �
 
 | 파일 | 이벤트 | 하는 일 |
 | --- | --- | --- |
-| `korean-writing-guard.py` | PreToolUse · Stop · UserPromptSubmit | 한글이 든 출력(파일, 명령, 쓰기 계열 MCP, 질문, 채팅 답변) 전에 `korean-writing` Skill을 거치게 한다. 마지막 압축 이후 한 번 불렀으면 통과하고, 매 턴 한 줄 알림으로 다시 점검하게 한다. |
+| `korean-writing-guard.py` | PreToolUse · Stop · UserPromptSubmit | 한글이 든 출력(파일, 명령, 쓰기 계열 MCP, 질문, 채팅 답변) 전에 `korean-writing` Skill을 거치게 한다. 마지막 압축 이후 한 번 불렀으면 통과하고, 매 턴 한 줄 알림으로 다시 점검하게 한다. Skill은 add-on([ADDONS.md](./ADDONS.md))이고, 설치되지 않았으면 아무것도 하지 않는다. |
 | `memory-index-size.sh` | PostToolUse(Edit\|Write) | `~/.agent-memory/MEMORY.md` 항목이 150개를 넘으면 인덱스 계층화를 안내한다([MEMORY.md](./MEMORY.md)). |
 | `worktree-base-refresh.sh` | PreToolUse(Bash · EnterWorktree) | 워크트리를 만들기 직전에 `origin/<base>`를 fetch한다. base는 `CLAUDE_BASE_BRANCH`, `git config claude.baseBranch`, `origin/HEAD` 순으로 정한다. |
 | `worktree-location-guard.py` | PreToolUse(Bash) | `git worktree add`의 경로가 메인 checkout의 `.claude/worktrees/` 밖이면 명령을 거절하고 올바른 경로를 알려 준다. 여러 저장소를 담은 부모 디렉터리에서 띄운 세션이 형제 폴더에 워크트리를 만드는 것을 막는다. `WORKTREE_LOCATION_GUARD=off`로 끈다. |
@@ -70,7 +70,7 @@ Codex에는 대응하는 hook과 output style 기능이 없어 Skill과 전역 �
 { "hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "bash \"$HOME/.claude/hooks/submodule-init.sh\"", "timeout": 180 } ] } ] } }
 ```
 
-`korean-writing-guard.py`는 `KOREAN_WRITING_GUARD=off` 환경변수로 잠시 끌 수 있습니다. 한글 검색어를 스크립트에 넘기는 경우처럼 독자가 읽는 글이 아닌 입력은, 한 줄짜리 `node` 명령 끝에 `# korean-writing: search-input` 주석을 붙이면 검사하지 않습니다. 따옴표 밖에 파이프, 리다이렉트, 명령 치환이 있으면 표식이 있어도 검사합니다.
+`korean-writing-guard.py`는 `~/.claude/skills/korean-writing/SKILL.md`가 있을 때만 동작합니다. 플러그인으로 설치했거나 `CLAUDE_CONFIG_DIR`로 설정 위치를 바꿨으면 이 경로에 없으므로 검사하지 않습니다. `korean-writing-guard.py`는 `KOREAN_WRITING_GUARD=off` 환경변수로 잠시 끌 수 있습니다. 한글 검색어를 스크립트에 넘기는 경우처럼 독자가 읽는 글이 아닌 입력은, 한 줄짜리 `node` 명령 끝에 `# korean-writing: search-input` 주석을 붙이면 검사하지 않습니다. 따옴표 밖에 파이프, 리다이렉트, 명령 치환이 있으면 표식이 있어도 검사합니다.
 
 hook은 `jq`와 `python3`가 PATH에 있어야 동작합니다. macOS 15 이상은 `jq`를 기본으로 제공하고, `python3`는 Xcode Command Line Tools나 Homebrew로 설치합니다. 등록한 hook은 새 Claude Code 세션부터 적용됩니다.
 
@@ -167,4 +167,4 @@ Codex에는 대응 기능이 없으므로 분량·문체 규칙은 `instructions
 
 ## 범위
 
-Phase 2는 convention 기반 Skill 발견과 `typescript-type-design`, `frontend-testing`, `tanstack-query`, `react-performance`, `pull-request-writing`을 포함합니다. Phase 3은 `korean-writing` Skill과 Claude Code hook 설치를 더합니다. `evals/skills.json`은 자동 실행기가 아니라 Skill 선택 경계를 점검하는 최소 사례 모음입니다. `react-performance`가 참조하는 Vercel 규칙은 `vendor/lock.json`의 revision으로 고정하며 `vendor/` 자체는 설치하지 않습니다. `ADDONS.md`는 최초 설치 때 선택을 돕는 목록이며 add-on 설치법은 공식 source를 따릅니다. 프로젝트 템플릿, 진단 CLI, CI는 현재 범위에 포함하지 않습니다.
+Phase 2는 convention 기반 Skill 발견과 `typescript-type-design`, `frontend-testing`, `tanstack-query`, `react-performance`, `pull-request-writing`을 포함합니다. Phase 3은 Claude Code hook 설치를 더합니다. `korean-writing` Skill은 별도 저장소로 옮겨 add-on으로 설치합니다. `evals/skills.json`은 자동 실행기가 아니라 Skill 선택 경계를 점검하는 최소 사례 모음입니다. `react-performance`가 참조하는 Vercel 규칙은 `vendor/lock.json`의 revision으로 고정하며 `vendor/` 자체는 설치하지 않습니다. `ADDONS.md`는 최초 설치 때 선택을 돕는 목록이며 add-on 설치법은 공식 source를 따릅니다. 프로젝트 템플릿, 진단 CLI, CI는 현재 범위에 포함하지 않습니다.

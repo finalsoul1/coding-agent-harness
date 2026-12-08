@@ -116,7 +116,6 @@ AI 에이전트는 다음 순서를 공통으로 따른다.
 - `tanstack-query` Skill
 - `react-performance` Skill과 Vercel React 규칙 revision 고정
 - `pull-request-writing` Skill
-- `korean-writing` Skill
 - Claude Code hook 파일 링크와 `settings.json` hook 등록 병합 규칙
 - Claude Code output style 파일 링크와 `concise-korean.md` style
 - `korean-writing-guard.py`, `memory-index-size.sh`, `worktree-base-refresh.sh`, `mr-review-gate.sh`, `mr-post-create.sh` hook과 선택형 `submodule-init.sh`
