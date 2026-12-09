@@ -9,7 +9,7 @@ Claude Code와 Codex에서 같은 개인용 개발 지침을 사용한다. 운�
 ## 2. 설계 원칙
 
 - `instructions/global.md`를 전역 지침 원본으로 사용한다.
-- `skills/<name>/SKILL.md` 구조를 설치 대상 명세로 사용한다.
+- `skills/<name>/SKILL.md` 구조를 설치 대상 명세로 사용한다. `modules/<module>/skills/<name>/SKILL.md`(submodule)도 같다.
 - `hooks/` 아래 스크립트를 Claude Code hook 설치 대상으로 사용하고, 등록 내용은 `hooks/claude-settings.json` 하나에 둔다.
 - `output-styles/` 아래 Markdown 파일을 Claude Code output style 설치 대상으로 사용한다.
 - `mcp/servers.json`에 원격 MCP 서버의 이름과 주소만 두고, Claude Code(사용자 범위)와 Codex에 등록한다. 인증 비밀값은 저장소에 두지 않고 각 서버의 OAuth 로그인으로 처리한다.
@@ -38,6 +38,9 @@ coding-agent-harness/
 │     ├─ SKILL.md
 │     └─ agents/
 │        └─ openai.yaml
+├─ modules/
+│  └─ <module>/            (submodule)
+│     └─ skills/<skill-name>/
 ├─ hooks/
 │  ├─ claude-settings.json
 │  └─ <hook-file>
@@ -59,6 +62,7 @@ coding-agent-harness/
 | Codex | `~/.codex/AGENTS.md` | `<repo>/instructions/global.md` |
 | Claude Code Skill | `~/.claude/skills/<name>` | `<repo>/skills/<name>` |
 | Codex Skill | `~/.agents/skills/<name>` | `<repo>/skills/<name>` |
+| Claude Code · Codex Skill (submodule) | 위 두 경로 | `<repo>/modules/<module>/skills/<name>` |
 | Claude Code Hook | `~/.claude/hooks/<file>` | `<repo>/hooks/<file>` |
 | Claude Code Hook 등록 | `~/.claude/settings.json`의 `hooks` | `<repo>/hooks/claude-settings.json` (병합) |
 | Claude Code MCP | 사용자 범위 MCP 등록 (`claude mcp add --scope user`) | `<repo>/mcp/servers.json` |
@@ -67,7 +71,7 @@ coding-agent-harness/
 
 `<repo>`는 AI 에이전트가 현재 저장소의 절대 경로로 확인한다. 사용자 이름이나 고정된 홈 경로를 문서 또는 원본 지침에 기록하지 않는다.
 
-Skill은 `skills/`의 바로 아래 디렉터리 중 안전한 이름과 읽을 수 있는 `SKILL.md`를 가진 항목만 자동 발견한다. 설치 목록이나 agent별 중복 원본은 만들지 않는다.
+Skill은 `skills/`와 `modules/<module>/skills/`의 바로 아래 디렉터리 중 안전한 이름과 읽을 수 있는 `SKILL.md`를 가진 항목만 자동 발견한다. 다른 저장소에서 관리하는 Skill은 `modules/` 아래 submodule로 포함하고, 버전은 이 저장소의 submodule 포인터로 고정한다. 설치 목록이나 agent별 중복 원본은 만들지 않는다.
 
 Hook은 `hooks/` 바로 아래의 일반 파일 중 `claude-settings.json`을 뺀 항목을 자동 발견한다. 디렉터리 단위가 아니라 파일 단위로 링크한다. `~/.claude/hooks/`에는 이 저장소가 소유하지 않는 사용자 hook이 함께 있을 수 있기 때문이다.
 

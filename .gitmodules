@@ -1,0 +1,3 @@
+[submodule "modules/korean-dev-writing"]
+	path = modules/korean-dev-writing
+	url = https://github.com/finalsoul1/korean-dev-writing.git

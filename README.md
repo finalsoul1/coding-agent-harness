@@ -19,6 +19,9 @@ coding-agent-harness/
 │     ├─ SKILL.md
 │     └─ agents/
 │        └─ openai.yaml
+├─ modules/
+│  └─ korean-dev-writing/   (submodule)
+│     └─ skills/<skill-name>/
 ├─ hooks/
 │  ├─ claude-settings.json
 │  └─ <hook-file>
@@ -32,7 +35,9 @@ coding-agent-harness/
    └─ lock.json
 ```
 
-`instructions/global.md`가 전역 지침 원본입니다. `skills/` 바로 아래에서 유효한 `SKILL.md`를 가진 디렉터리는 별도 설치 목록 없이 자동으로 발견됩니다. `ADDONS.md`에는 기본 설치에 포함되지 않는 선택 항목의 이름, 설명과 공식 source만 기록합니다.
+`instructions/global.md`가 전역 지침 원본입니다. `skills/` 바로 아래에서 유효한 `SKILL.md`를 가진 디렉터리는 별도 설치 목록 없이 자동으로 발견됩니다. `modules/` 아래 submodule의 `skills/`도 같은 방식으로 발견합니다.
+
+`korean-writing` Skill은 공개 저장소 [korean-dev-writing](https://github.com/finalsoul1/korean-dev-writing)에서 관리하고, 이 저장소에는 `modules/korean-dev-writing` submodule로 포함합니다. Skill을 고치면 그 저장소에 push한 뒤 이 저장소에서 `git submodule update --remote modules/korean-dev-writing`으로 받아 submodule 포인터를 커밋합니다. `ADDONS.md`에는 기본 설치에 포함되지 않는 선택 항목의 이름, 설명과 공식 source만 기록합니다.
 
 `hooks/`에는 Claude Code hook 스크립트와, 그 스크립트를 등록하는 `settings.json` 조각인 `claude-settings.json`이 있습니다. 스크립트는 파일 단위로 링크하고, 조각은 사용자 동의를 받아 `~/.claude/settings.json`에 병합합니다.
 
@@ -44,6 +49,7 @@ coding-agent-harness/
 | Codex | `~/.codex/AGENTS.md` | `instructions/global.md` |
 | Claude Code Skill | `~/.claude/skills/<name>` | `skills/<name>` |
 | Codex Skill | `~/.agents/skills/<name>` | `skills/<name>` |
+| Claude Code · Codex Skill (submodule) | 위 두 경로 | `modules/<module>/skills/<name>` |
 | Claude Code Hook | `~/.claude/hooks/<file>` | `hooks/<file>` |
 | Claude Code Hook 등록 | `~/.claude/settings.json`의 `hooks` | `hooks/claude-settings.json` (병합) |
 | Claude Code Output style | `~/.claude/output-styles/<file>` | `output-styles/<file>` |
@@ -56,7 +62,7 @@ Codex에는 대응하는 hook과 output style 기능이 없어 Skill과 전역 �
 
 | 파일 | 이벤트 | 하는 일 |
 | --- | --- | --- |
-| `korean-writing-guard.py` | PreToolUse · Stop · UserPromptSubmit | 한글이 든 출력(파일, 명령, 쓰기 계열 MCP, 질문, 채팅 답변) 전에 `korean-writing` Skill을 거치게 한다. 마지막 압축 이후 한 번 불렀으면 통과하고, 매 턴 한 줄 알림으로 다시 점검하게 한다. Skill은 add-on([ADDONS.md](./ADDONS.md))이고, 설치되지 않았으면 아무것도 하지 않는다. |
+| `korean-writing-guard.py` | PreToolUse · Stop · UserPromptSubmit | 한글이 든 출력(파일, 명령, 쓰기 계열 MCP, 질문, 채팅 답변) 전에 `korean-writing` Skill을 거치게 한다. 마지막 압축 이후 한 번 불렀으면 통과하고, 매 턴 한 줄 알림으로 다시 점검하게 한다. Skill은 `modules/korean-dev-writing` submodule에 있고, 설치되지 않았으면 아무것도 하지 않는다. |
 | `memory-index-size.sh` | PostToolUse(Edit\|Write) | `~/.agent-memory/MEMORY.md` 항목이 150개를 넘으면 인덱스 계층화를 안내한다([MEMORY.md](./MEMORY.md)). |
 | `worktree-base-refresh.sh` | PreToolUse(Bash · EnterWorktree) | 워크트리를 만들기 직전에 `origin/<base>`를 fetch한다. base는 `CLAUDE_BASE_BRANCH`, `git config claude.baseBranch`, `origin/HEAD` 순으로 정한다. |
 | `worktree-location-guard.py` | PreToolUse(Bash) | `git worktree add`의 경로가 메인 checkout의 `.claude/worktrees/` 밖이면 명령을 거절하고 올바른 경로를 알려 준다. 여러 저장소를 담은 부모 디렉터리에서 띄운 세션이 형제 폴더에 워크트리를 만드는 것을 막는다. `WORKTREE_LOCATION_GUARD=off`로 끈다. |
@@ -167,4 +173,4 @@ Codex에는 대응 기능이 없으므로 분량·문체 규칙은 `instructions
 
 ## 범위
 
-Phase 2는 convention 기반 Skill 발견과 `typescript-type-design`, `frontend-testing`, `tanstack-query`, `react-performance`, `pull-request-writing`을 포함합니다. Phase 3은 Claude Code hook 설치를 더합니다. `korean-writing` Skill은 별도 저장소로 옮겨 add-on으로 설치합니다. `evals/skills.json`은 자동 실행기가 아니라 Skill 선택 경계를 점검하는 최소 사례 모음입니다. `react-performance`가 참조하는 Vercel 규칙은 `vendor/lock.json`의 revision으로 고정하며 `vendor/` 자체는 설치하지 않습니다. `ADDONS.md`는 최초 설치 때 선택을 돕는 목록이며 add-on 설치법은 공식 source를 따릅니다. 프로젝트 템플릿, 진단 CLI, CI는 현재 범위에 포함하지 않습니다.
+Phase 2는 convention 기반 Skill 발견과 `typescript-type-design`, `frontend-testing`, `tanstack-query`, `react-performance`, `pull-request-writing`을 포함합니다. Phase 3은 Claude Code hook 설치를 더합니다. `korean-writing` Skill은 별도 저장소로 옮겨 submodule로 포함합니다. `evals/skills.json`은 자동 실행기가 아니라 Skill 선택 경계를 점검하는 최소 사례 모음입니다. `react-performance`가 참조하는 Vercel 규칙은 `vendor/lock.json`의 revision으로 고정하며 `vendor/` 자체는 설치하지 않습니다. `ADDONS.md`는 최초 설치 때 선택을 돕는 목록이며 add-on 설치법은 공식 source를 따릅니다. 프로젝트 템플릿, 진단 CLI, CI는 현재 범위에 포함하지 않습니다.

@@ -6,8 +6,8 @@
 # Re-invoking per turn would re-inject the whole SKILL.md every turn; once loaded it
 # stays in context, so a one-line per-turn reminder drives the per-revision re-check.
 #
-# The skill is an add-on from another repo. Without it installed, every Korean
-# output would be denied with no way to comply, so the guard stays silent.
+# The skill lives in a submodule. If the submodule was never initialized, every
+# Korean output would be denied with no way to comply, so the guard stays silent.
 #
 # Fails open (no output) on anything unexpected so it never wedges a session.
 import json

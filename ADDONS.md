@@ -4,4 +4,3 @@
 
 | 이름 | 설명 | 공식 source |
 | --- | --- | --- |
-| korean-dev-writing | 한국어 글 점검 스킬 `korean-writing`. `korean-writing-guard.py` hook이 이 스킬을 요구한다 | https://github.com/finalsoul1/korean-dev-writing |

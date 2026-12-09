@@ -21,6 +21,8 @@
 
 ~/.claude/skills/<name> -> <repo>/skills/<name>
 ~/.agents/skills/<name> -> <repo>/skills/<name>
+~/.claude/skills/<name> -> <repo>/modules/<module>/skills/<name>
+~/.agents/skills/<name> -> <repo>/modules/<module>/skills/<name>
 
 ~/.claude/hooks/<file>  -> <repo>/hooks/<file>
 ~/.claude/settings.json 의 hooks <- <repo>/hooks/claude-settings.json (병합)
@@ -39,6 +41,8 @@ Skill은 `<repo>/skills/` 바로 아래의 디렉터리 중 다음 조건을 모
 
 숨김 디렉터리, 중첩된 하위 Skill, `vendor/`는 설치 대상으로 취급하지 않는다. 발견한 Skill은 이름순으로 처리한다.
 
+`<repo>/modules/` 아래의 각 submodule에서는 `skills/` 바로 아래의 디렉터리를 같은 조건으로 발견한다. 이 저장소의 `skills/`와 submodule, 또는 submodule끼리 같은 이름의 Skill이 있으면 충돌로 보고 어느 쪽도 연결하지 않은 채 사용자에게 묻는다.
+
 Hook은 `<repo>/hooks/` 바로 아래의 항목 중 다음 조건을 모두 만족할 때 발견한다.
 
 - 이름이 `[a-z0-9][a-z0-9-]*\.(sh|py)` 형식이다.
@@ -55,7 +59,7 @@ Output style은 `<repo>/output-styles/` 바로 아래의 항목 중 다음 조�
 
 ## 설치
 
-먼저 전역 지침과 발견한 모든 Skill의 source가 유효한지 확인하고, 모든 target의 상태를 변경 없이 검사한다.
+`git submodule status`에서 초기화되지 않은 submodule(`-` 접두사)이 있으면 먼저 `git submodule update --init`으로 받는다. 그다음 전역 지침과 발견한 모든 Skill의 source가 유효한지 확인하고, 모든 target의 상태를 변경 없이 검사한다.
 
 두 전역 지침 경로 중 이 저장소의 `instructions/` 아래를 가리키는 링크가 하나도 없으면 최초 설치로 판단한다. 최초 설치이고 `ADDONS.md`에 항목이 있으면 기본 설치를 변경하기 전에 각 add-on의 이름, 한 줄 설명과 공식 source를 보여주고 함께 설치할 항목을 묻는다.
 
@@ -94,7 +98,7 @@ Hook 등록은 링크가 모두 끝난 뒤에 한다. 등록 전에 `jq`와 `pyt
 다음 조건을 모두 만족하는 링크만 이 저장소가 소유한 것으로 판단한다.
 
 - 전역 지침 경로의 링크가 `<repo>/instructions/` 아래를 가리킨다.
-- Skill target 경로의 링크가 정확히 `<repo>/skills/<name>`을 가리킨다.
+- Skill target 경로의 링크가 정확히 `<repo>/skills/<name>` 또는 `<repo>/modules/<module>/skills/<name>`을 가리킨다.
 - Hook target 경로의 링크가 정확히 `<repo>/hooks/<file>`을 가리킨다.
 - Output style target 경로의 링크가 정확히 `<repo>/output-styles/<file>`을 가리킨다.
 - `settings.json`의 hook 항목은 command가 `$HOME/.claude/hooks/<file>`이고 그 경로가 이 저장소 소유 링크일 때만 소유로 본다.
@@ -127,7 +131,7 @@ Push는 사용자가 명시적으로 요청했을 때만 수행한다.
 1. 현재 브랜치와 upstream을 확인한다.
 2. tracked, untracked, staged 변경을 모두 확인한다.
 3. 작업 트리가 깨끗할 때만 `git pull --ff-only`를 실행한다.
-4. 완료 후 새 커밋과 작업 트리 상태를 확인한다.
+4. 완료 후 새 커밋과 작업 트리 상태를 확인한다. `.gitmodules`에 이미 있는 submodule은 `git submodule update --init`으로 pull한 커밋이 가리키는 버전에 맞춘다.
 5. pull 전후의 발견 결과를 비교해 추가된 Skill, hook, output style을 연결하고, 저장소가 소유한 변경된 링크를 갱신한다.
 6. 삭제된 Skill, hook, output style의 target이 삭제 전 source를 가리키는 소유 링크일 때만 해당 링크를 제거한다.
 7. `claude-settings.json`이 바뀌었으면 설치의 hook 등록 절차를 다시 밟는다. 삭제된 항목은 소유 항목일 때만 사용자 동의를 받아 제거한다.
@@ -139,7 +143,8 @@ Push는 사용자가 명시적으로 요청했을 때만 수행한다.
 - 로컬 변경 또는 untracked 파일이 있다.
 - upstream이 없거나 예상한 원격 브랜치와 다르다.
 - fast-forward가 불가능하다.
-- submodule, Git LFS 또는 추가 인증 등 새로운 작업이 필요하다.
+- 새 submodule, Git LFS 또는 추가 인증 등 새로운 작업이 필요하다.
+- submodule 안에 로컬 변경이나 push하지 않은 커밋이 있다. `git submodule update`가 그 작업을 덮거나 브랜치에서 떼어 놓는다.
 
 자동으로 stash, reset, rebase, 충돌 해결을 수행하지 않는다.
 
@@ -148,7 +153,7 @@ Push는 사용자가 명시적으로 요청했을 때만 수행한다.
 제거 전에 전역 지침과 발견한 모든 Skill target의 파일 종류와 링크 대상을 확인한다.
 
 - 현재 저장소의 `instructions/` 아래를 가리키는 심볼릭 링크만 제거한다.
-- 각 Skill target에서 정확히 현재 저장소의 `skills/<name>`을 가리키는 심볼릭 링크만 제거한다.
+- 각 Skill target에서 정확히 현재 저장소의 `skills/<name>` 또는 `modules/<module>/skills/<name>`을 가리키는 심볼릭 링크만 제거한다.
 - `settings.json`에서 이 저장소 소유 hook 항목을 먼저 제거하고, 그다음 `hooks/<file>`을 가리키는 링크를 제거한다. 순서를 바꾸면 등록만 남은 hook이 없는 파일을 실행하며 매번 오류를 낸다.
 - `mcp/servers.json`의 서버 중 소유 등록만 `claude mcp remove <name> -s user`와 `codex mcp remove <name>`으로 제거한다. 클라이언트가 보관한 로그인 토큰은 함께 정리된다는 보장이 없으므로 남을 수 있다고 알린다.
 - 각 output style target에서 정확히 현재 저장소의 `output-styles/<file>`을 가리키는 심볼릭 링크만 제거한다. 제거한 style의 이름이 `outputStyle`에 설정돼 있으면 Claude Code가 Default style로 돌아가므로 사용자에게 알린다.
