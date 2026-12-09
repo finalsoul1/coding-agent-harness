@@ -159,7 +159,6 @@
     margin: var(--space-5) 0;
     background: var(--panel);
   }
-  /* Scoped because mermaid renders its own .label groups. */
   :is(.box, .callout, .compare) .label {
     display: block;
     margin-bottom: var(--space-2);
@@ -228,10 +227,19 @@
   pre.diff .add { background: color-mix(in srgb, var(--good-text) 12%, transparent); }
   pre.diff .del { background: color-mix(in srgb, var(--critical) 12%, transparent); }
 
-  /* Until mermaid loads, the source stays readable as a code block. */
-  pre.mermaid[data-processed] { padding: var(--space-4) 0; background: none; text-align: center; }
-  pre.mermaid .key rect, pre.mermaid .key polygon { fill: var(--accent) !important; stroke: var(--accent) !important; }
-  pre.mermaid .key .nodeLabel, pre.mermaid .key span { color: var(--on-accent) !important; }
+  /* Diagrams are hand-written inline SVG: a CDN renderer showed only source code on blocked networks. */
+  .diagram { overflow-x: auto; padding: var(--space-4) 0; }
+  .diagram svg { display: block; margin: 0 auto; font-family: var(--sans); font-size: 15px; }
+  .diagram text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+  .diagram .node rect, .diagram .node polygon { fill: var(--panel); stroke: var(--line); }
+  .diagram .key rect, .diagram .key polygon { fill: var(--accent); stroke: var(--accent); }
+  .diagram .key text { fill: var(--on-accent); }
+  .diagram .note rect { fill: var(--bg); stroke: var(--accent); }
+  .diagram .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .diagram .edge.dashed, .diagram .lifeline { stroke-dasharray: 5 4; }
+  .diagram .lifeline { stroke: var(--line); }
+  .diagram .edge-label { font-size: 13px; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+  .diagram marker path { fill: var(--muted); }
 
   .chart > figcaption { margin: 0 0 var(--space-1); font: 600 15px/1.5 var(--sans); color: var(--fg); }
   .chart > figcaption .sub { display: block; font: 400 13px/1.5 var(--sans); color: var(--muted); }
@@ -359,7 +367,7 @@
   }
   @media print {
     .sidebar { display: none; }
-    pre:not(.mermaid) { white-space: pre-wrap; }
+    pre { white-space: pre-wrap; }
     main { margin: 0; padding: 0; }
   }
 </style>
@@ -522,15 +530,27 @@
       </div>
 
       <figure class="wide">
-        <pre class="mermaid">
-flowchart LR
-  A[빌드] --> B[테스트]
-  B --> C{승인}
-  C -->|승인| D[반영]:::key
-  C -->|반려| X[중단]
-  D --> E[상태 확인]
-  E -->|실패| R[직전 버전 복구]
-        </pre>
+        <div class="diagram">
+          <svg viewBox="10 0 870 200" width="870" height="200" role="img" aria-label="빌드, 테스트, 승인을 거쳐 반영하고, 상태 확인이 실패하면 직전 버전을 복구하는 흐름. 반려되면 중단한다.">
+            <defs><marker id="arrow-deploy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+            <path class="edge" d="M110 60H148" marker-end="url(#arrow-deploy)"/>
+            <path class="edge" d="M240 60H278" marker-end="url(#arrow-deploy)"/>
+            <path class="edge" d="M380 60H428" marker-end="url(#arrow-deploy)"/>
+            <path class="edge" d="M330 94V148" marker-end="url(#arrow-deploy)"/>
+            <path class="edge" d="M520 60H558" marker-end="url(#arrow-deploy)"/>
+            <path class="edge" d="M670 60H718" marker-end="url(#arrow-deploy)"/>
+            <text class="edge-label" x="404" y="44">승인</text>
+            <text class="edge-label" x="354" y="121">반려</text>
+            <text class="edge-label" x="694" y="44">실패</text>
+            <g class="node"><rect x="20" y="38" width="90" height="44" rx="6"/><text x="65" y="60">빌드</text></g>
+            <g class="node"><rect x="150" y="38" width="90" height="44" rx="6"/><text x="195" y="60">테스트</text></g>
+            <g class="node"><polygon points="330,26 380,60 330,94 280,60"/><text x="330" y="60">승인</text></g>
+            <g class="node key"><rect x="430" y="38" width="90" height="44" rx="6"/><text x="475" y="60">반영</text></g>
+            <g class="node"><rect x="560" y="38" width="110" height="44" rx="6"/><text x="615" y="60">상태 확인</text></g>
+            <g class="node"><rect x="720" y="38" width="150" height="44" rx="6"/><text x="795" y="60">직전 버전 복구</text></g>
+            <g class="node"><rect x="285" y="150" width="90" height="44" rx="6"/><text x="330" y="172">중단</text></g>
+          </svg>
+        </div>
         <figcaption>새 배포 흐름. 강조한 단계부터 스크립트가 자동으로 처리합니다.</figcaption>
       </figure>
 
@@ -580,17 +600,26 @@ flowchart LR
       <h2>위험과 되돌리기</h2>
       <p>상태 확인이 실패하면 스크립트가 직전 버전을 다시 반영합니다.</p>
       <figure>
-        <pre class="mermaid">
-sequenceDiagram
-  participant S as deploy.sh
-  participant K as 클러스터
-  participant M as 상태 확인
-  S->>K: 새 버전 반영
-  K->>M: 헬스 체크 요청
-  M-->>S: 실패
-  S->>K: 직전 버전 반영
-  Note over S,K: 복구까지 평균 5분
-        </pre>
+        <div class="diagram">
+          <svg viewBox="0 0 680 310" width="680" height="310" role="img" aria-label="deploy.sh 가 클러스터에 새 버전을 반영하고, 상태 확인이 실패를 알리면 직전 버전을 다시 반영하는 순서">
+            <defs><marker id="arrow-rollback" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+            <path class="lifeline" d="M100 50V300"/>
+            <path class="lifeline" d="M340 50V300"/>
+            <path class="lifeline" d="M580 50V300"/>
+            <g class="node"><rect x="30" y="8" width="140" height="42" rx="6"/><text x="100" y="29">deploy.sh</text></g>
+            <g class="node"><rect x="280" y="8" width="120" height="42" rx="6"/><text x="340" y="29">클러스터</text></g>
+            <g class="node"><rect x="520" y="8" width="120" height="42" rx="6"/><text x="580" y="29">상태 확인</text></g>
+            <path class="edge" d="M100 90H338" marker-end="url(#arrow-rollback)"/>
+            <text class="edge-label" x="220" y="76">새 버전 반영</text>
+            <path class="edge" d="M340 140H578" marker-end="url(#arrow-rollback)"/>
+            <text class="edge-label" x="460" y="126">헬스 체크 요청</text>
+            <path class="edge dashed" d="M580 190H102" marker-end="url(#arrow-rollback)"/>
+            <text class="edge-label" x="340" y="176">실패</text>
+            <path class="edge" d="M100 240H338" marker-end="url(#arrow-rollback)"/>
+            <text class="edge-label" x="220" y="226">직전 버전 반영</text>
+            <g class="note"><rect x="60" y="262" width="320" height="32" rx="6"/><text x="220" y="278">복구까지 평균 5분</text></g>
+          </svg>
+        </div>
         <figcaption>실패했을 때 자동 복구 순서</figcaption>
       </figure>
       <div class="callout warning">
@@ -997,71 +1026,6 @@ sequenceDiagram
   });
 })();
 </script>
-<script type="module">
-  // Mermaid needs the network; if it fails to load, the diagram source stays visible as a code block.
-  const nodes = [...document.querySelectorAll('pre.mermaid')];
-  if (nodes.length) {
-    nodes.forEach(n => { n.dataset.src = n.textContent; });
-    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
-
-    // Mermaid parses only hex/rgb colors, so theme variables (some are color-mix) are resolved first.
-    const probe = document.createElement('span');
-    document.body.append(probe);
-    const resolve = name => {
-      probe.style.color = `var(${name})`;
-      const c = getComputedStyle(probe).color;
-      const srgb = c.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/);
-      return srgb ? `rgb(${srgb.slice(1, 4).map(v => Math.round(v * 255)).join(',')})` : c;
-    };
-
-    const render = async () => {
-      const css = getComputedStyle(document.documentElement);
-      const [bg, fg, panel, muted, line, accent] = ['--bg', '--fg', '--panel', '--muted', '--line', '--accent'].map(resolve);
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: 'base',
-        // Shrinking a wide diagram to the text column makes labels unreadable; the pre scrolls instead.
-        flowchart: { useMaxWidth: false },
-        sequence: { useMaxWidth: false },
-        fontFamily: css.getPropertyValue('--sans'),
-        themeVariables: {
-          fontSize: '15px',
-          background: bg,
-          primaryColor: panel,
-          primaryTextColor: fg,
-          primaryBorderColor: line,
-          secondaryColor: panel,
-          tertiaryColor: bg,
-          lineColor: muted,
-          textColor: fg,
-          edgeLabelBackground: bg,
-          clusterBkg: bg,
-          clusterBorder: line,
-          actorBkg: panel,
-          actorBorder: line,
-          actorTextColor: fg,
-          actorLineColor: line,
-          signalColor: fg,
-          signalTextColor: fg,
-          noteBkgColor: bg,
-          noteBorderColor: accent,
-          noteTextColor: fg,
-          activationBkgColor: panel,
-        },
-      });
-      nodes.forEach(n => {
-        n.removeAttribute('data-processed');
-        n.textContent = n.dataset.src;
-      });
-      await mermaid.run({ nodes });
-    };
-
-    // Renders are chained so a quick theme switch cannot reset nodes mid-render.
-    let queue = render();
-    await queue;
-    addEventListener('report:themechange', () => { queue = queue.catch(() => {}).then(render); });
-  }
-</script>
 <script>
 (() => {
   const root = document.documentElement;
@@ -1069,7 +1033,6 @@ sequenceDiagram
   const set = name => {
     root.dataset.theme = name;
     buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.setTheme === name));
-    dispatchEvent(new Event('report:themechange'));
   };
   buttons.forEach(b => b.addEventListener('click', () => set(b.dataset.setTheme)));
   addEventListener('keydown', e => {
