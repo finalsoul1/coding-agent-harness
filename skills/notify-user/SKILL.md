@@ -21,7 +21,8 @@ description: 작업 도중 사용자의 입력이나 결정을 기다려야 해�
 
    | 출력 | 뜻 |
    |---|---|
-   | `mac: shown` | macOS 알림을 띄웠다 |
+   | `mac: shown` | macOS 알림을 띄웠다. Paseo 밖에서 실행할 때만 나온다 |
+   | `mac: skipped (Paseo app notifies)` | Paseo 에이전트라서 띄우지 않았다. 턴이 끝나거나 권한을 요청하면 Paseo 앱이 누르면 이 에이전트가 열리는 알림을 띄운다. 정상이다 |
    | `phone: sent to N device(s)` | Paseo 앱이 설치된 폰으로 푸시를 보냈다. 누르면 이 에이전트가 열린다 |
    | `phone: skipped (...)` | Paseo 에이전트가 아니거나 등록된 폰이 없다. 정상이다 |
    | `phone: failed (...)` | 폰 푸시가 실패했다. 사용자에게 실패 사실과 메시지를 그대로 알린다 |

@@ -9,7 +9,11 @@ fi
 title=$1 body=$2
 
 if [ "$(uname)" = Darwin ]; then
-  if osascript -e 'on run argv
+  # Paseo 앱은 턴 종료 · 권한 요청 때 누르면 에이전트가 열리는 알림을 직접 띄운다.
+  # osascript 알림은 클릭 대상을 정할 수 없어 같은 내용이 두 번 오기만 하므로 Paseo 에이전트에서는 띄우지 않는다.
+  if [ -n "${PASEO_AGENT_ID:-}" ]; then
+    echo 'mac: skipped (Paseo app notifies)'
+  elif osascript -e 'on run argv
 display notification (item 2 of argv) with title (item 1 of argv) sound name "default"
 end run' "$title" "$body"; then
     echo 'mac: shown'
