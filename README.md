@@ -28,7 +28,8 @@ coding-agent-harness/
 ├─ output-styles/
 │  └─ <style-file>.md
 ├─ mcp/
-│  └─ servers.json
+│  ├─ servers.json
+│  └─ <wrapper-script>
 ├─ evals/
 │  └─ skills.json
 └─ vendor/
@@ -55,6 +56,7 @@ coding-agent-harness/
 | Claude Code Output style | `~/.claude/output-styles/<file>` | `output-styles/<file>` |
 | Claude Code MCP | 사용자 범위 MCP 등록 | `mcp/servers.json` |
 | Codex MCP | `~/.codex/config.toml`의 `mcp_servers` | `mcp/servers.json` |
+| Antigravity MCP | `~/.gemini/config/mcp_config.json`의 `mcpServers` | `mcp/servers.json` |
 
 Codex에는 대응하는 hook과 output style 기능이 없어 Skill과 전역 지침만 연결됩니다.
 
@@ -80,16 +82,17 @@ Codex에는 대응하는 hook과 output style 기능이 없어 Skill과 전역 �
 
 hook은 `jq`와 `python3`가 PATH에 있어야 동작합니다. macOS 15 이상은 `jq`를 기본으로 제공하고, `python3`는 Xcode Command Line Tools나 Homebrew로 설치합니다. 등록한 hook은 새 Claude Code 세션부터 적용됩니다.
 
-## 원격 MCP 서버
+## MCP 서버
 
-`mcp/servers.json`에 있는 원격 MCP 서버는 설치와 pull 때 Claude Code(사용자 범위)와 Codex에 주소만 등록됩니다. 토큰이나 키는 저장소에도, 등록 내용에도 들어가지 않습니다. 처음 쓸 때 한 번 로그인하면 클라이언트가 토큰을 보관하고 갱신합니다.
+`mcp/servers.json`에 있는 MCP 서버는 설치와 pull 때 대상 클라이언트(기본 Claude Code·Codex, 항목에 `clients`가 있으면 지정된 클라이언트)에 등록됩니다. 토큰이나 API 키는 저장소에도, 클라이언트 설정 파일에도 들어가지 않습니다.
 
-| 이름 | 하는 일 | 로그인 |
-| --- | --- | --- |
-| `molit-rtms` | 국토교통부 실거래가(아파트·오피스텔·연립다세대·단독다가구 전월세, 아파트·오피스텔 매매) 조회 | GitHub (`finalsoul1`만 허용) |
+| 이름 | 종류 | 대상 | 하는 일 | 인증 |
+| --- | --- | --- | --- | --- |
+| `molit-rtms` | 원격 HTTP | Claude Code · Codex | 국토교통부 실거래가(전월세·매매) 조회 | GitHub OAuth (`finalsoul1`만 허용) |
+| `meritz` | 로컬 stdio | Codex · Antigravity | 메리츠증권 Open API Trading MCP (시세·잔고·주문·환전, `MERITZ_READ_ONLY=0`) | macOS Keychain (`autotrader`: `meritz-app-key`, `meritz-app-secret`) |
 
-- Claude Code: `/mcp`에서 서버를 고르고 Authenticate를 누릅니다.
-- Codex: `codex mcp login molit-rtms`를 실행합니다.
+- `molit-rtms`: Claude Code는 `/mcp`에서 Authenticate, Codex는 `codex mcp login molit-rtms`를 실행합니다.
+- `meritz`: [open-api-mcp 릴리스](https://github.com/meritz-securities/open-api-mcp/releases/latest)에서 OS용 단일 실행 파일을 `~/.local/bin/meritz-mcp`에 두고(`chmod +x`, `xattr -d com.apple.quarantine`), macOS Keychain에 `autotrader` 키를 등록해 두면 `mcp/meritz-mcp.sh` 래퍼가 실행 시 환경변수로 주입합니다.
 
 ## AI 에이전트에게 요청하기
 

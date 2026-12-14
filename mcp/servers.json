@@ -5,6 +5,24 @@
       "url": "https://molit-rtms-mcp.vercel.app/api/mcp",
       "description": "국토교통부 실거래가(전월세·매매) 조회. 첫 연결 때 GitHub 로그인",
       "source": "https://github.com/finalsoul1/molit-rtms-mcp"
+    },
+    "meritz": {
+      "command": "mcp/meritz-mcp.sh",
+      "env": {
+        "MERITZ_READ_ONLY": "0"
+      },
+      "clients": ["codex", "antigravity"],
+      "binary": {
+        "path": "~/.local/bin/meritz-mcp",
+        "release": "https://github.com/meritz-securities/open-api-mcp/releases/latest",
+        "asset": "meritz-mcp-darwin-arm64"
+      },
+      "keychain": {
+        "service": "autotrader",
+        "accounts": ["meritz-app-key", "meritz-app-secret"]
+      },
+      "description": "메리츠증권 Open API Trading MCP (시세·잔고·주문·환전). 앱키는 macOS Keychain에서 실행 시 읽음",
+      "source": "https://github.com/meritz-securities/open-api-mcp"
     }
   }
 }

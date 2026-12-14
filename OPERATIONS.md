@@ -31,6 +31,7 @@
 
 Claude Code 사용자 범위 MCP 등록 <- <repo>/mcp/servers.json 의 servers.<name>
 Codex MCP 등록(~/.codex/config.toml) <- <repo>/mcp/servers.json 의 servers.<name>
+Antigravity MCP 등록(~/.gemini/config/mcp_config.json) <- <repo>/mcp/servers.json 의 servers.<name>
 ```
 
 Skill은 `<repo>/skills/` 바로 아래의 디렉터리 중 다음 조건을 모두 만족할 때 발견한다.
@@ -55,7 +56,10 @@ Output style은 `<repo>/output-styles/` 바로 아래의 항목 중 다음 조�
 - 이름이 `[a-z0-9][a-z0-9-]*\.md` 형식이다.
 - 심볼릭 링크가 아닌 읽을 수 있는 일반 파일이다.
 
-원격 MCP 서버는 `<repo>/mcp/servers.json`의 `servers` 아래 항목 하나가 서버 하나다. 이름은 `[a-z0-9][a-z0-9-]*` 형식이고 `url`은 `https://` 주소다. 이 파일에는 주소만 두고 토큰, 헤더, API 키는 넣지 않는다. 인증은 각 서버의 OAuth 로그인으로 하며, 로그인 결과는 Claude Code와 Codex가 각자 보관한다.
+MCP 서버는 `<repo>/mcp/servers.json`의 `servers` 아래 항목 하나가 서버 하나다. 이름은 `[a-z0-9][a-z0-9-]*` 형식이다. `clients` 배열이 있으면 지정된 클라이언트(`claude`, `codex`, `antigravity`)에만 등록하고, 생략하면 `claude`와 `codex`에 등록한다. 토큰, 헤더, API 키 같은 비밀값은 이 파일과 클라이언트 설정 파일 어디에도 넣지 않는다.
+
+- 원격 HTTP 서버: `url`에 `https://` 주소만 둔다. 인증은 각 서버의 OAuth 로그인으로 하며, 로그인 결과는 클라이언트가 각자 보관한다.
+- 로컬 stdio 서버: `command`에 `<repo>/mcp/` 아래 실행 스크립트의 저장소 상대 경로를 두고, 비비밀 환경변수만 `env`에 둔다. 비밀값은 래퍼 스크립트가 실행 시 macOS Keychain에서 읽는다. 필요한 외부 바이너리(`binary`)와 Keychain 항목(`keychain`)을 함께 기록한다.
 
 ## 설치
 
@@ -85,13 +89,14 @@ Hook 등록은 링크가 모두 끝난 뒤에 한다. 등록 전에 `jq`와 `pyt
 4. 기존 배열 뒤에 추가하고 다른 키와 항목은 그대로 둔다. JSON이 깨지면 settings 전체가 무시되므로 쓰기 전에 문법을 확인한다.
 5. 다시 읽어 항목이 한 번씩만 있는지 확인한다.
 
-원격 MCP 등록은 hook 등록 다음에 한다. 서버마다 Claude Code와 Codex를 각각 확인한다.
+MCP 등록은 hook 등록 다음에 한다. 서버마다 대상 클라이언트(`clients`, 생략 시 `claude`와 `codex`)를 각각 확인한다. 로컬 `command` 서버는 `<repo>/<command>` 절대 경로를 실행 대상으로 쓰고, `binary.path`의 실행 파일이 없으면 설치 안내를 알린다.
 
-1. Claude Code: `claude mcp get <name>`으로 사용자 범위 등록을 읽는다. 없으면 `claude mcp add --transport http --scope user <name> <url>`로 등록한다. 같은 이름이 `type: http`와 같은 `url`로 있으면 변경하지 않는다.
-2. Codex: `~/.codex/config.toml`의 `[mcp_servers.<name>]`을 읽는다. 없으면 `codex mcp add <name> --url <url>`로 등록한다. 같은 `url`만 있고 `command`가 없으면 변경하지 않는다.
-3. 같은 이름이 다른 `url`, `command`(로컬 실행), 정적 헤더나 헤더 helper로 등록돼 있으면 충돌이다. 현재 설정을 보여주고 유지, 교체, 중단 중에서 묻는다. 교체를 고르면 기존 항목을 지우고 새로 등록한다.
-4. 등록 후 두 클라이언트에서 다시 읽어 `url`이 맞는지 확인한다.
-5. 처음 등록한 서버는 사용자에게 로그인 방법을 알린다. Claude Code는 `/mcp`에서 해당 서버의 Authenticate를 고르고, Codex는 `codex mcp login <name>`을 실행한다. 둘 다 브라우저 로그인을 마치면 클라이언트가 토큰을 보관하고 갱신한다. 에이전트가 사용자 대신 로그인하지 않는다.
+1. Claude Code: `claude mcp get <name>`으로 사용자 범위 등록을 읽는다. 원격 서버는 `claude mcp add --transport http --scope user <name> <url>`, 로컬 서버는 `claude mcp add --scope user <name> [-e KEY=VAL ...] -- <repo>/<command>`로 등록한다. 같은 설정으로 이미 있으면 변경하지 않는다.
+2. Codex: `~/.codex/config.toml`의 `[mcp_servers.<name>]`을 읽는다. 원격 서버는 `codex mcp add <name> --url <url>`, 로컬 서버는 `codex mcp add <name> [--env KEY=VAL ...] -- <repo>/<command>`로 등록한다. 같은 설정으로 이미 있으면 변경하지 않는다.
+3. Antigravity: `~/.gemini/config/mcp_config.json`의 `mcpServers.<name>`을 읽는다. 원격 서버는 `{ "url": "<url>" }`, 로컬 서버는 `{ "command": "<repo>/<command>", "env": { ... } }`로 병합한다. JSON 문법을 확인한 뒤 저장하고 다른 서버 항목은 건드리지 않는다.
+4. 같은 이름이 다른 `url`, 다른 `command`, 정적 헤더나 다른 `env`로 등록돼 있으면 충돌이다. 현재 설정을 보여주고 유지, 교체, 중단 중에서 묻는다. 교체를 고르면 기존 항목을 지우고 새로 등록한다.
+5. 등록 후 대상 클라이언트에서 다시 읽어 설정이 맞는지 확인한다.
+6. 처음 등록한 원격 서버는 사용자에게 로그인 방법을 알린다(Claude Code `/mcp` Authenticate, Codex `codex mcp login <name>`). 로컬 Keychain 서버는 필요한 `binary.path`와 `keychain` 항목이 준비됐는지 안내한다. 에이전트가 사용자 대신 로그인하거나 Keychain 비밀값을 읽지 않는다.
 
 설치 후 전역 지침, 모든 Skill, hook, output style 링크의 실제 대상과 원본을 읽을 수 있는지 확인한다. 같은 설치를 반복했을 때 변경이 없어야 한다.
 
@@ -102,7 +107,7 @@ Hook 등록은 링크가 모두 끝난 뒤에 한다. 등록 전에 `jq`와 `pyt
 - Hook target 경로의 링크가 정확히 `<repo>/hooks/<file>`을 가리킨다.
 - Output style target 경로의 링크가 정확히 `<repo>/output-styles/<file>`을 가리킨다.
 - `settings.json`의 hook 항목은 command가 `$HOME/.claude/hooks/<file>`이고 그 경로가 이 저장소 소유 링크일 때만 소유로 본다.
-- MCP 등록은 이름이 `mcp/servers.json`에 있고 `url`이 그 값과 정확히 같으며 로컬 실행 `command`가 없을 때만 소유로 본다.
+- MCP 등록은 이름이 `mcp/servers.json`에 있고, 원격 서버는 `url`이 그 값과 정확히 같으며 로컬 `command`가 없을 때, 로컬 서버는 `command`가 정확히 `<repo>/<command>`일 때만 소유로 본다.
 
 문자열 경로만 비슷하거나 다른 저장소를 가리키는 링크는 소유하지 않은 것으로 처리한다.
 
@@ -155,7 +160,7 @@ Push는 사용자가 명시적으로 요청했을 때만 수행한다.
 - 현재 저장소의 `instructions/` 아래를 가리키는 심볼릭 링크만 제거한다.
 - 각 Skill target에서 정확히 현재 저장소의 `skills/<name>` 또는 `modules/<module>/skills/<name>`을 가리키는 심볼릭 링크만 제거한다.
 - `settings.json`에서 이 저장소 소유 hook 항목을 먼저 제거하고, 그다음 `hooks/<file>`을 가리키는 링크를 제거한다. 순서를 바꾸면 등록만 남은 hook이 없는 파일을 실행하며 매번 오류를 낸다.
-- `mcp/servers.json`의 서버 중 소유 등록만 `claude mcp remove <name> -s user`와 `codex mcp remove <name>`으로 제거한다. 클라이언트가 보관한 로그인 토큰은 함께 정리된다는 보장이 없으므로 남을 수 있다고 알린다.
+- `mcp/servers.json`의 서버 중 소유 등록만 대상 클라이언트(`claude mcp remove <name> -s user`, `codex mcp remove <name>`, `~/.gemini/config/mcp_config.json`의 `mcpServers.<name>` 삭제)에서 제거한다. 클라이언트가 보관한 로그인 토큰이나 외부 바이너리, Keychain 항목은 함께 정리되지 않으므로 남을 수 있다고 알린다.
 - 각 output style target에서 정확히 현재 저장소의 `output-styles/<file>`을 가리키는 심볼릭 링크만 제거한다. 제거한 style의 이름이 `outputStyle`에 설정돼 있으면 Claude Code가 Default style로 돌아가므로 사용자에게 알린다.
 - 일반 파일, 디렉터리, 다른 저장소의 링크, 백업은 제거하지 않는다.
 - 링크 대상 원본과 저장소는 제거하지 않는다.
