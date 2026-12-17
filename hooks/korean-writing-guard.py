@@ -6,6 +6,9 @@
 # Re-invoking per turn would re-inject the whole SKILL.md every turn; once loaded it
 # stays in context, so a one-line per-turn reminder drives the per-revision re-check.
 #
+# SessionStart (including after compaction) injects SKILL.md up front, so the usual
+# path never hits a deny or a Stop block; those remain as the fallback.
+#
 # The skill lives in a submodule. If the submodule was never initialized, every
 # Korean output would be denied with no way to comply, so the guard stays silent.
 #
@@ -17,6 +20,11 @@ import sys
 
 HANGUL = re.compile("[%s-%s]" % (chr(0xAC00), chr(0xD7A3)))
 SKILL = "korean-writing"
+SKILL_DIR = os.path.expanduser("~/.claude/skills/" + SKILL)
+PRELOAD_MARKER = "[korean-writing:preloaded]"
+# Claude Code moves hook context over 10,000 characters to a file and injects only a
+# preview, which would count as loaded without the checklist being in context.
+PRELOAD_LIMIT = 9500
 # One-line `node ...` call with the marker at the end. Quoted args may hold Korean, but
 # pipes, redirects, and substitutions are refused so the marker cannot carry prose.
 SEARCH_INPUT = re.compile(
@@ -71,10 +79,14 @@ def parsed_reversed(lines, needles):
 
 
 def skill_loaded(entries):
-    needles = ("compact_boundary", '"Skill"', "<command-name>/" + SKILL)
+    needles = ("compact_boundary", '"Skill"', "<command-name>/" + SKILL, PRELOAD_MARKER)
     for e in parsed_reversed(entries, needles):
         if e.get("type") == "system" and e.get("subtype") == "compact_boundary":
             return False
+        attachment = e.get("attachment") or {}
+        if (e.get("type") == "attachment" and attachment.get("type") == "hook_additional_context"
+                and PRELOAD_MARKER in json.dumps(attachment.get("content"), ensure_ascii=False)):
+            return True
         content = (e.get("message") or {}).get("content")
         if e.get("type") == "assistant" and isinstance(content, list):
             if any(is_skill_call(b) for b in content if isinstance(b, dict)):
@@ -139,12 +151,32 @@ def user_prompt_submit(data, entries):
     emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": msg}})
 
 
+def session_start(data):
+    # A resumed or forked conversation may already hold the skill.
+    transcript = data.get("transcript_path")
+    if (data.get("source") in ("resume", "fork") and transcript and os.path.exists(transcript)
+            and skill_loaded(load_entries(transcript))):
+        return
+    with open(os.path.join(SKILL_DIR, "SKILL.md"), encoding="utf-8") as f:
+        body = f.read()
+    if body.startswith("---"):
+        body = body.split("---", 2)[2].lstrip()
+    text = "%s Base directory for this skill: %s\n\n%s" % (PRELOAD_MARKER, SKILL_DIR, body)
+    if len(text) > PRELOAD_LIMIT:
+        return
+    emit({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
+
+
 def main():
     if os.environ.get("KOREAN_WRITING_GUARD") == "off":
         return
-    if not os.path.isfile(os.path.expanduser("~/.claude/skills/%s/SKILL.md" % SKILL)):
+    if not os.path.isfile(os.path.join(SKILL_DIR, "SKILL.md")):
         return
     data = json.load(sys.stdin)
+    # At startup the transcript file may not exist yet.
+    if data.get("hook_event_name") == "SessionStart":
+        session_start(data)
+        return
     transcript = data.get("transcript_path")
     if not transcript or not os.path.exists(transcript):
         return
