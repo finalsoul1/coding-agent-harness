@@ -30,9 +30,18 @@ def ocr_bin():
 def ocr_keys(png, width, height):
     # 키패드는 화면 아래쪽에 있으므로 위쪽의 안내 문구 숫자(「6자리」 등)는 제외한다.
     keys, seen, unknown = {}, set(), []
-    for line in run([ocr_bin(), png], text=True).stdout.splitlines():
-        d, x, y = line.split()
-        x, y = float(x), float(y)
+    found = [(d, float(x), float(y)) for d, x, y in (l.split() for l in run([ocr_bin(), png], text=True).stdout.splitlines())]
+    # 안드로이드 내비게이션 바의 홈 버튼(○)을 0으로 읽은 적이 있다. 키패드 행 간격보다 멀리 떨어진 맨 위·아래 행은 버린다.
+    rows = sorted({round(y, 2) for d, _, y in found if d != "?"})
+    gaps = sorted(b - a for a, b in zip(rows, rows[1:]))
+    if len(gaps) >= 2:
+        limit = gaps[len(gaps) // 2] * 1.5
+        while len(rows) > 2 and rows[-1] - rows[-2] > limit:
+            rows.pop()
+        while len(rows) > 2 and rows[1] - rows[0] > limit:
+            rows.pop(0)
+        found = [f for f in found if f[0] == "?" or rows[0] - 0.01 <= f[2] <= rows[-1] + 0.01]
+    for d, x, y in found:
         if d == "?":
             unknown.append((round(x * width), round(y * height)))
             continue
