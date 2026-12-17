@@ -56,7 +56,7 @@ Output style은 `<repo>/output-styles/` 바로 아래의 항목 중 다음 조�
 - 이름이 `[a-z0-9][a-z0-9-]*\.md` 형식이다.
 - 심볼릭 링크가 아닌 읽을 수 있는 일반 파일이다.
 
-MCP 서버는 `<repo>/mcp/servers.json`의 `servers` 아래 항목 하나가 서버 하나다. 이름은 `[a-z0-9][a-z0-9-]*` 형식이다. `clients` 배열이 있으면 지정된 클라이언트(`claude`, `codex`, `antigravity`)에만 등록하고, 생략하면 `claude`와 `codex`에 등록한다. 토큰, 헤더, API 키 같은 비밀값은 이 파일과 클라이언트 설정 파일 어디에도 넣지 않는다.
+MCP 서버는 `<repo>/mcp/servers.json`의 `servers` 아래 항목 하나가 서버 하나다. 이름은 `[a-z0-9][a-z0-9-]*` 형식이다. `clients` 배열이 있으면 지정된 클라이언트(`claude`, `codex`, `antigravity`)에만 등록하고, 생략하면 `claude`와 `codex`에 등록한다. 토큰, 헤더, API 키 같은 비밀값은 이 파일과 클라이언트 설정 파일 어디에도 넣지 않는다. `optional: true`인 서버는 설치와 pull 때 자동으로 등록하지 않고, 사용자가 이름을 지정해 요청했을 때만 등록한다. 최초 설치 때는 add-on과 함께 목록에 보여주고 등록할지 묻는다.
 
 - 원격 HTTP 서버: `url`에 `https://` 주소만 둔다. 인증은 각 서버의 OAuth 로그인으로 하며, 로그인 결과는 클라이언트가 각자 보관한다.
 - 로컬 stdio 서버: `command`에 `<repo>/mcp/` 아래 실행 스크립트의 저장소 상대 경로를 두고, 비비밀 환경변수만 `env`에 둔다. 비밀값은 래퍼 스크립트가 실행 시 macOS Keychain에서 읽는다. 필요한 외부 바이너리(`binary`)와 Keychain 항목(`keychain`)을 함께 기록한다.
@@ -89,7 +89,7 @@ Hook 등록은 링크가 모두 끝난 뒤에 한다. 등록 전에 `jq`와 `pyt
 4. 기존 배열 뒤에 추가하고 다른 키와 항목은 그대로 둔다. JSON이 깨지면 settings 전체가 무시되므로 쓰기 전에 문법을 확인한다.
 5. 다시 읽어 항목이 한 번씩만 있는지 확인한다.
 
-MCP 등록은 hook 등록 다음에 한다. 서버마다 대상 클라이언트(`clients`, 생략 시 `claude`와 `codex`)를 각각 확인한다. 로컬 `command` 서버는 `<repo>/<command>` 절대 경로를 실행 대상으로 쓰고, `binary.path`의 실행 파일이 없으면 설치 안내를 알린다.
+MCP 등록은 hook 등록 다음에 한다. `optional`이 아닌 서버와 사용자가 요청한 `optional` 서버마다 대상 클라이언트(`clients`, 생략 시 `claude`와 `codex`)를 각각 확인한다. 로컬 `command` 서버는 `<repo>/<command>` 절대 경로를 실행 대상으로 쓰고, `binary.path`의 실행 파일이 없으면 설치 안내를 알린다.
 
 1. Claude Code: `claude mcp get <name>`으로 사용자 범위 등록을 읽는다. 원격 서버는 `claude mcp add --transport http --scope user <name> <url>`, 로컬 서버는 `claude mcp add --scope user <name> [-e KEY=VAL ...] -- <repo>/<command>`로 등록한다. 같은 설정으로 이미 있으면 변경하지 않는다.
 2. Codex: `~/.codex/config.toml`의 `[mcp_servers.<name>]`을 읽는다. 원격 서버는 `codex mcp add <name> --url <url>`, 로컬 서버는 `codex mcp add <name> [--env KEY=VAL ...] -- <repo>/<command>`로 등록한다. 같은 설정으로 이미 있으면 변경하지 않는다.
@@ -140,7 +140,7 @@ Push는 사용자가 명시적으로 요청했을 때만 수행한다.
 5. pull 전후의 발견 결과를 비교해 추가된 Skill, hook, output style을 연결하고, 저장소가 소유한 변경된 링크를 갱신한다.
 6. 삭제된 Skill, hook, output style의 target이 삭제 전 source를 가리키는 소유 링크일 때만 해당 링크를 제거한다.
 7. `claude-settings.json`이 바뀌었으면 설치의 hook 등록 절차를 다시 밟는다. 삭제된 항목은 소유 항목일 때만 사용자 동의를 받아 제거한다.
-8. `mcp/servers.json`이 바뀌었으면 추가된 서버를 등록하고, `url`이 바뀐 서버는 pull 전 값과 같은 소유 등록일 때만 새 `url`로 바꾼다. 삭제된 서버는 pull 전 값과 같은 소유 등록일 때만 사용자 동의를 받아 제거한다. 새로 등록한 서버는 로그인 방법을 알린다.
+8. `mcp/servers.json`이 바뀌었으면 추가된 서버 중 `optional`이 아닌 서버를 등록하고, 추가된 `optional` 서버는 이름과 설명만 알린다. `url`이 바뀐 서버는 pull 전 값과 같은 소유 등록일 때만 새 `url`로 바꾼다. 삭제된 서버는 pull 전 값과 같은 소유 등록일 때만 사용자 동의를 받아 제거한다. 새로 등록한 서버는 로그인 방법을 알린다.
 9. 모든 설치 경로와 MCP 등록을 다시 확인한다.
 
 다음 상태에서는 pull 전에 사용자에게 묻는다.

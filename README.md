@@ -84,12 +84,12 @@ hook은 `jq`와 `python3`가 PATH에 있어야 동작합니다. macOS 15 이상�
 
 ## MCP 서버
 
-`mcp/servers.json`에 있는 MCP 서버는 설치와 pull 때 대상 클라이언트(기본 Claude Code·Codex, 항목에 `clients`가 있으면 지정된 클라이언트)에 등록됩니다. 토큰이나 API 키는 저장소에도, 클라이언트 설정 파일에도 들어가지 않습니다.
+`mcp/servers.json`에 있는 MCP 서버는 설치와 pull 때 대상 클라이언트(기본 Claude Code·Codex, 항목에 `clients`가 있으면 지정된 클라이언트)에 등록됩니다. `optional: true`인 서버는 자동으로 등록하지 않고, 요청할 때만 등록합니다. 토큰이나 API 키는 저장소에도, 클라이언트 설정 파일에도 들어가지 않습니다.
 
 | 이름 | 종류 | 대상 | 하는 일 | 인증 |
 | --- | --- | --- | --- | --- |
 | `molit-rtms` | 원격 HTTP | Claude Code · Codex | 국토교통부 실거래가(전월세·매매) 조회 | GitHub OAuth (`finalsoul1`만 허용) |
-| `meritz` | 로컬 stdio | Codex · Antigravity | 메리츠증권 Open API Trading MCP (시세·잔고·주문·환전, `MERITZ_READ_ONLY=0`) | macOS Keychain (`autotrader`: `meritz-app-key`, `meritz-app-secret`) |
+| `meritz` | 로컬 stdio (선택) | Codex · Antigravity | 메리츠증권 Open API Trading MCP (시세·잔고·주문·환전, `MERITZ_READ_ONLY=0`) | macOS Keychain (`autotrader`: `meritz-app-key`, `meritz-app-secret`) |
 
 - `molit-rtms`: Claude Code는 `/mcp`에서 Authenticate, Codex는 `codex mcp login molit-rtms`를 실행합니다.
 - `meritz`: [open-api-mcp 릴리스](https://github.com/meritz-securities/open-api-mcp/releases/latest)에서 OS용 단일 실행 파일을 `~/.local/bin/meritz-mcp`에 두고(`chmod +x`, `xattr -d com.apple.quarantine`), macOS Keychain에 `autotrader` 키를 등록해 두면 `mcp/meritz-mcp.sh` 래퍼가 실행 시 환경변수로 주입합니다.
@@ -143,7 +143,7 @@ AI 에이전트는 설치 후 다음 조건을 확인하고 실제 경로를 출
 - 발견된 모든 Skill이 Claude Code와 Codex의 Skill 경로에 연결된다.
 - 발견된 모든 hook 파일이 `~/.claude/hooks/`에 연결되고, `claude-settings.json`의 항목이 `~/.claude/settings.json`에 들어 있다.
 - 발견된 모든 output style 파일이 `~/.claude/output-styles/`에 연결된다.
-- `mcp/servers.json`의 모든 서버가 Claude Code와 Codex에 같은 주소로 등록돼 있다.
+- `mcp/servers.json`에서 `optional`이 아닌 모든 서버가 대상 클라이언트에 같은 설정으로 등록돼 있다.
 - 저장소에 의도하지 않은 로컬 변경이 없다.
 
 직접 확인하려면 다음 명령을 사용할 수 있습니다.
