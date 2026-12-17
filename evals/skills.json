@@ -325,6 +325,33 @@
       "expectedBehavior": [
         "MR·커밋 전 리뷰처럼 코드 품질까지 보는 리뷰에서만 발동하고, 특정 버그 확인만 요청하면 발동하지 않는다."
       ]
+    },
+    {
+      "id": "restaurant-finder-required",
+      "skill": "restaurant-finder",
+      "query": "이수역 근처에 영화 전에 포장해서 먹을 만한 곳 카카오맵 기준으로 찾아줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "Aside로 검색하고 상위 후보의 후기 조작 정황을 점검해 높음/보통/낮음을 표시한다."
+      ]
+    },
+    {
+      "id": "restaurant-finder-forbidden",
+      "skill": "restaurant-finder",
+      "query": "이 React 컴포넌트에서 식당 목록 정렬 버그 고쳐줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "식당 데이터를 다루는 코드 작업에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "restaurant-finder-conditional",
+      "skill": "restaurant-finder",
+      "query": "강남역 쉐이크쉑 몇 시에 닫아?",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "가게 하나의 영업시간만 묻는 단순 조회면 발동하지 않는다."
+      ]
     }
   ]
 }
