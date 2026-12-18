@@ -75,7 +75,7 @@ description: 보고서를 정해진 HTML 양식(왼쪽 고정 목차, 라이트 
 | 여러 열의 값 | `table` | 숫자 열의 `th`·`td`에 `class="num"`, 날짜처럼 중간에서 끊기면 안 되는 짧은 값의 `td`에 `class="nowrap"`, 기준은 `caption` |
 | 측정 방법처럼 접어 둘 근거 | `details` | |
 | 화면 캡처 | `figure` + `img` | 설명은 `figcaption` |
-| 명령어, 설정, 코드 변경 | `pre`, `pre.diff` | 한 줄이면 인라인 `code` |
+| 명령어, 설정, 코드, 코드 변경 | `pre > code.language-*`, `pre.diff` | 한 줄이면 인라인 `code` |
 | 일반 목록 | `ul.plain` | |
 
 `report-draft`와 함께 쓸 때는 결론에 `.box`와 `.stats`, 근거에 그래프와 표, 위험과 되돌리기에 `.callout`을 쓴다. 확인하지 않은 것은 `ul.plain`으로 쓴다.
@@ -131,13 +131,23 @@ description: 보고서를 정해진 HTML 양식(왼쪽 고정 목차, 라이트 
 })
 ```
 
-### 코드 `pre.diff`
+### 코드 블록 `pre > code`
 
-`<pre class="diff"><code>...</code></pre>`처럼 `code` 안에 넣으면 `+`, `-`로 시작하는 줄에 배경색이 들어간다. `code`가 없으면 색이 들어가지 않는다.
+```html
+<pre data-label="scripts/deploy.ts"><code class="language-typescript">...</code></pre>
+```
+
+- 본문의 모든 `pre > code`에 스크립트가 머리줄을 붙인다. 왼쪽에 언어 이름이나 `data-label`, 오른쪽에 복사 버튼이 들어간다. 복사 버튼은 `code`의 글자를 그대로 복사하고, 누르면 체크 아이콘과 「복사됨」으로 잠깐 바뀐다.
+- `code`에 `language-*` 클래스를 주면 문법 색이 들어간다. 내장한 언어는 `bash`, `javascript`, `typescript`, `json`, `xml`(HTML 포함), `yaml`이다. 그 밖의 언어나 로그처럼 색이 필요 없는 블록은 클래스를 빼고, 머리줄에 보일 이름을 `data-label`에 쓴다.
+- 파일 내용을 보여 줄 때는 `data-label`에 파일 경로를 쓴다. 지정하면 언어 이름 대신 보인다.
+- 긴 스크립트처럼 글 폭에서 가로 스크롤이 많이 생기는 블록은 `pre`에 `class="wide"`를 붙인다.
+- 문법 색은 highlight.js 11.12.0을 HTML 안에 넣어서 칠한다. 도식과 같은 이유로 CDN에서 불러오지 않는다. 언어를 더하려면 `@highlightjs/cdn-assets`의 `languages/<언어>.min.js`를 두 파일의 highlight.js 스크립트 끝에 붙이고, 위 목록을 고친다.
+
+`<pre class="diff"><code>...</code></pre>`처럼 `code` 안에 넣으면 `+`, `-`로 시작하는 줄에 배경색이 들어간다. `code`가 없으면 색이 들어가지 않는다. 머리줄에는 `diff`가 보인다.
 
 ## 바꾸지 않는 것
 
-`<style>`과 `<script>`는 그대로 둔다. 목차 생성, 현재 섹션 강조, 사이드바 폭 조절(드래그, 더블클릭 초기화, 좌우 화살표), 모바일 목차, 그래프 렌더링, 도식 색이 여기 들어 있다. 사이드바 폭은 `report-sidebar-width` 키로 브라우저에 저장돼 이 양식을 쓰는 모든 문서가 같은 폭을 쓴다.
+`<style>`과 `<script>`는 그대로 둔다. 목차 생성, 현재 섹션 강조, 사이드바 폭 조절(드래그, 더블클릭 초기화, 좌우 화살표), 모바일 목차, 그래프 렌더링, 도식 색, 코드 블록 머리줄과 문법 색이 여기 들어 있다. 사이드바 폭은 `report-sidebar-width` 키로 브라우저에 저장돼 이 양식을 쓰는 모든 문서가 같은 폭을 쓴다.
 
 양식을 고칠 때는 `template.html`과 `components.html`의 첫 `<style>`과 스크립트를 같게 유지한다. `components.html`에만 있는 것은 테마 비교 버튼의 스타일과 스크립트다. `<style>`이 같은지는 이 디렉터리에서 다음 명령으로 확인한다.
 
@@ -152,5 +162,5 @@ diff <(awk '/<style>/{f=1} f; /<\/style>/{exit}' template.html) <(awk '/<style>/
 ## 주의
 
 - 이 저장소에는 양식만 둔다. 내용을 채운 보고서는 여기에 커밋하지 않는다. 업무 보고서에는 사내 정보가 들어가기 때문이다.
-- 폰트는 Google Fonts에서 불러온다. 막힌 환경에서는 시스템 폰트로 보인다. 그래프와 도식은 외부 파일 없이 그리므로 그대로 보인다.
+- 폰트는 Google Fonts에서 불러온다. 막힌 환경에서는 시스템 폰트로 보인다. 그래프, 도식, 코드 블록 문법 색은 외부 파일 없이 그리므로 그대로 보인다.
 - 한글 문장은 `/korean-writing`으로 점검한다.
