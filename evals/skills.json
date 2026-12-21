@@ -83,6 +83,15 @@
       ]
     },
     {
+      "id": "tanstack-query-api-name-required",
+      "skill": "tanstack-query",
+      "query": "invalidateQueries 호출했는데 화면이 안 바뀌어",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "TanStack Query API 이름만 나오고 라이브러리 이름이 없는 요청에도 발동한다."
+      ]
+    },
+    {
       "id": "react-performance-required",
       "skill": "react-performance",
       "query": "Next.js 페이지의 순차 fetch waterfall과 커진 client bundle을 측정해서 개선해줘.",

@@ -1,6 +1,6 @@
 ---
 name: tanstack-query
-description: TanStack Query의 server state, query key, query function, cache policy, mutation, invalidation, optimistic update, prefetch, dependent query, infinite query를 설계하고 진단한다. TanStack Query를 사용하는 data fetching이나 cache 동작을 구현, 수정, review, migration할 때 사용한다. client-only local state나 TanStack Query와 관계없는 요청에는 사용하지 않는다.
+description: TanStack Query(React Query)의 server state, query key, query function, cache policy, mutation, invalidation, optimistic update, prefetch, dependent query, infinite query를 설계하고 진단한다. `useQuery`·`useSuspenseQuery`·`useInfiniteQuery`·`useMutation`·`queryOptions`·`invalidateQueries`·`setQueryData`·`staleTime`·`gcTime`이 나오는 코드를 구현, 수정, review, migration할 때 사용한다. TanStack Query를 쓰는 프로젝트에서 "저장했는데 목록이 그대로야", "데이터가 갱신이 안 돼", "같은 요청이 두 번 나가", "쿼리 키 어떻게 잡지" 같은 요청도 대상이다. client-only local state나 TanStack Query와 관계없는 요청에는 사용하지 않는다.
 ---
 
 # TanStack Query
