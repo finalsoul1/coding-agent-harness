@@ -21,6 +21,27 @@
       "revision": "22f0b463e7a5e579904dd6211a520321035526f7",
       "license": "MIT",
       "licenseSource": "LICENSE"
+    },
+    "anthropic-frontend-design": {
+      "repository": "https://github.com/anthropics/skills.git",
+      "path": "skills/frontend-design",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "license": "Apache-2.0",
+      "licenseSource": "skills/frontend-design/LICENSE.txt"
+    },
+    "vercel-web-design-guidelines": {
+      "repository": "https://github.com/vercel-labs/agent-skills.git",
+      "path": "skills/web-design-guidelines",
+      "revision": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "license": "MIT",
+      "licenseSource": "README.md"
+    },
+    "vercel-web-interface-guidelines": {
+      "repository": "https://github.com/vercel-labs/web-interface-guidelines.git",
+      "path": "command.md",
+      "revision": "434b7f91364665f2f733b310ec54809bf8f37937",
+      "license": "MIT",
+      "licenseSource": "LICENSE"
     }
   }
 }

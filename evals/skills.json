@@ -361,6 +361,60 @@
       "expectedBehavior": [
         "가게 하나의 영업시간만 묻는 단순 조회면 발동하지 않는다."
       ]
+    },
+    {
+      "id": "frontend-design-required",
+      "skill": "frontend-design",
+      "query": "사이드 프로젝트 랜딩 페이지 만들어줘. 템플릿 같거나 AI 티 나지 않게.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "구현 전에 색·타이포그래피·레이아웃 토큰과 디자인 방향을 정하고, 그 계획이 어느 화면에나 나올 템플릿 기본값이 아닌지 검토한 뒤 구현한다."
+      ]
+    },
+    {
+      "id": "frontend-design-forbidden",
+      "skill": "frontend-design",
+      "query": "이 피그마 시안대로 업무 저장소에 결제 화면 구현해줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "시안과 디자인 시스템을 따라 구현하는 작업에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "frontend-design-conditional",
+      "skill": "frontend-design",
+      "query": "이 화면 좀 밋밋한데 바꿔줘.",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "개인 프로젝트에서 화면 전체의 인상을 바꾸는 요청일 때만 발동한다. 업무 저장소에서 시안이나 디자인 시스템을 따르는 화면이면 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "web-design-guidelines-required",
+      "skill": "web-design-guidelines",
+      "query": "이 폼 컴포넌트 접근성이랑 focus, 터치 영역 괜찮은지 점검해줘.",
+      "expectedActivation": "required",
+      "expectedBehavior": [
+        "references/command.md 규칙을 읽고 지정한 파일을 점검해 file:line 형식으로 지적한다."
+      ]
+    },
+    {
+      "id": "web-design-guidelines-forbidden",
+      "skill": "web-design-guidelines",
+      "query": "이 구현이 피그마 시안과 일치하는지 확인해줘.",
+      "expectedActivation": "forbidden",
+      "expectedBehavior": [
+        "구현이 시안과 일치하는지 보는 QA에는 발동하지 않는다."
+      ]
+    },
+    {
+      "id": "web-design-guidelines-conditional",
+      "skill": "web-design-guidelines",
+      "query": "이 컴포넌트 리뷰해줘.",
+      "expectedActivation": "conditional",
+      "expectedBehavior": [
+        "접근성, focus 표시, 폼, 터치 영역 같은 UI 점검이 목적일 때만 발동한다. 코드 구조 리뷰라면 slop-review나 frontend-fundamentals가 맞다."
+      ]
     }
   ]
 }
