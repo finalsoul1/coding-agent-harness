@@ -31,7 +31,9 @@ case "$MR_TOOL" in
     branch=$(printf '%s' "$MR_INPUT" | jq -r '.tool_input.head // empty') ;;
   Bash)
     printf '%s' "$MR_CMD" | grep -Eq '(glab[[:space:]]+mr|gh[[:space:]]+pr)[[:space:]]+create' ||
-      branch=$(printf '%s' "$MR_CMD" | sed -nE 's/.*source_branch[="'"'"':[:space:]]+([^"'"'"'[:space:],}&]+).*/\1/p')
+      # remove_source_branch=true 를 source_branch 로 읽으면 브랜치가 true 가 된다.
+      branch=$(printf '%s\n' "$MR_CMD" | grep -oE '(^|[^_[:alnum:]])source_branch[="'"'"':[:space:]]+[^"'"'"'[:space:],}&]+' | tail -1 | sed -E 's/.*source_branch[="'"'"':[:space:]]+//')
+    case "$branch" in *'$'*) branch= ;; esac
     # payload 의 cwd 는 명령 실행 전 위치라 "cd <워크트리> && glab mr create" 를 놓친다.
     pre=$(printf '%s' "$MR_CMD" | sed -E 's/(glab|gh|curl)[[:space:]].*//')
     d=$(printf '%s' "$pre" | sed -nE 's/^(.*[;&|[:space:]])?cd[[:space:]]+("[^"]+"|'"'"'[^'"'"']+'"'"'|[^[:space:];&|]+).*/\2/p' | tr -d "\"'")

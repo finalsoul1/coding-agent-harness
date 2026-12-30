@@ -15,6 +15,24 @@ mr_maybe_create() {
   [[ $MR_INPUT =~ create_merge_request|create_pull_request|merge_requests|/pulls|(glab|gh)${sep}(mr|pr)${sep}create ]]
 }
 
+# API 경로를 변수에 담거나 \ 로 줄을 나눈 생성 명령은 아래의 줄 단위 검사로 찾을 수 없어
+# 리뷰 없이 MR 이 만들어진 적이 있다. 줄을 잇고 값이 명령 안에 적힌 변수만 펼친다.
+# $(...) 처럼 실행해야 아는 값은 그대로 둔다.
+mr_normalize_cmd() {
+  perl -0777 -pe '
+    s/\\\n/ /g;
+    my %v;
+    while (/(?:^|[\s;&(])([A-Za-z_]\w*)=("[^"\n]*"|\x27[^\x27\n]*\x27|[^\s;&|()]*)/g) {
+      my ($n, $x) = ($1, $2);
+      $x =~ s/^(["\x27])(.*)\1$/$2/;
+      $v{$n} = $x unless $x =~ /\$\(|`|\$$/;
+    }
+    for my $i (1 .. 2) {
+      s/\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/my $n = $1 || $2; exists $v{$n} ? $v{$n} : $&/ge;
+    }
+  '
+}
+
 mr_detect_create() {
   MR_TOOL=$(printf '%s' "$MR_INPUT" | jq -r '.tool_name // empty')
   MR_CMD=
@@ -24,14 +42,20 @@ mr_detect_create() {
     *) return 1 ;;
   esac
   MR_CMD=$(printf '%s' "$MR_INPUT" | jq -r '.tool_input.command // ""')
+  local normalized
+  normalized=$(printf '%s' "$MR_CMD" | mr_normalize_cmd 2>/dev/null)
+  MR_CMD=${normalized:-$MR_CMD}
   if ! printf '%s' "$MR_CMD" | grep -Eq '(glab[[:space:]]+mr|gh[[:space:]]+pr)[[:space:]]+create'; then
-    printf '%s' "$MR_CMD" | grep -Eq '(glab[[:space:]]+api|curl)[[:space:]].*merge_requests([?"'"'"'[:space:]]|$)|gh[[:space:]]+api[[:space:]].*/pulls([?"'"'"'[:space:]]|$)' || return 1
-    local method
-    method=$(printf '%s' "$MR_CMD" | sed -nE 's/.*(-X|--method|--request)[[:space:]=]*["'"'"']?([A-Za-z]+).*/\2/p' | tr '[:lower:]' '[:upper:]')
-    if [ -z "$method" ]; then
-      printf '%s' "$MR_CMD" | grep -Eq '[[:space:]](-f|-F|--field|--raw-field|--input|-d|--data[a-z-]*|--form|--json)([[:space:]=]|$)' && method=POST
-    fi
-    [ "$method" = POST ] || return 1
+    # 생성 전에 열린 MR 을 조회하는 명령이 앞줄에 붙는 일이 많아 method 는 줄마다 판단한다.
+    local line method found=
+    while IFS= read -r line; do
+      method=$(printf '%s' "$line" | sed -nE 's/.*(-X|--method|--request)[[:space:]=]*["'"'"']?([A-Za-z]+).*/\2/p' | tr '[:lower:]' '[:upper:]')
+      if [ -z "$method" ]; then
+        printf '%s' "$line" | grep -Eq '[[:space:]](-f|-F|--field|--raw-field|--input|-d|--data[a-z-]*|--form|--json)([[:space:]=]|$)' && method=POST
+      fi
+      [ "$method" = POST ] && found=1 && break
+    done < <(printf '%s\n' "$MR_CMD" | grep -E '(glab[[:space:]]+api|curl)[[:space:]].*merge_requests([?"'"'"'[:space:]]|$)|gh[[:space:]]+api[[:space:]].*/pulls([?"'"'"'[:space:]]|$)')
+    [ -n "$found" ] || return 1
   fi
   printf '%s' "$MR_CMD" | grep -Eq '(^|[[:space:]])--?h(elp)?([[:space:]]|$)' && return 1
   return 0
