@@ -5,51 +5,31 @@
 # 리뷰 코멘트는 생성 시점에 아직 없으므로 Paseo 의 MR 구독으로 도착을 기다린다.
 # 사람 리뷰에만 답글을 초안으로 두는 이유는, 사람에게 남기는 글은 관계와 맥락이 걸려 있어
 # 사용자가 직접 확인해야 해서다.
-# 생성 명령 감지 정규식은 mr-review-gate.sh 와 같게 유지한다. 한쪽만 고치면 게이트를
-# 거친 MR 인데 후속 지시가 안 뜨거나, 그 반대가 된다.
+# 해설 자료는 매 MR 마다 필요하지 않아 만들지 사용자에게 묻기만 한다. 답이 없을 때 만들면
+# 원하지 않은 작업에 시간과 토큰을 쓰게 된다.
 # 잡지 못하는 경우: UI 로 만든 MR/PR, hook 이 없는 Codex, Paseo 밖의 세션(구독 불가),
 # 리뷰 알림이 오기 전에 대화가 압축돼 이 지시가 요약에서 빠진 경우.
 
+# 링크 설치를 다시 하지 않은 기기에서도 동작하도록, 링크가 없으면 원본 위치에서 찾는다.
+. "$HOME/.claude/hooks/mr-detect.sh" 2>/dev/null ||
+  . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/mr-detect.sh" || exit 0
+mr_read_input
+mr_maybe_create || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
-
-input=$(cat)
-tool=$(printf '%s' "$input" | jq -r '.tool_name // empty')
-
-case "$tool" in
-  mcp__gitlab__create_merge_request|mcp__github__create_pull_request) ;;
-  Bash)
-    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
-    if ! printf '%s' "$cmd" | grep -Eq '(glab[[:space:]]+mr|gh[[:space:]]+pr)[[:space:]]+create'; then
-      printf '%s' "$cmd" | grep -Eq '(glab[[:space:]]+api|curl)[[:space:]].*merge_requests([?"'"'"'[:space:]]|$)|gh[[:space:]]+api[[:space:]].*/pulls([?"'"'"'[:space:]]|$)' || exit 0
-      method=$(printf '%s' "$cmd" | sed -nE 's/.*(-X|--method|--request)[[:space:]=]*["'"'"']?([A-Za-z]+).*/\2/p' | tr '[:lower:]' '[:upper:]')
-      if [ -z "$method" ]; then
-        printf '%s' "$cmd" | grep -Eq '[[:space:]](-f|-F|--field|--raw-field|--input|-d|--data[a-z-]*|--form|--json)([[:space:]=]|$)' && method=POST
-      fi
-      [ "$method" = POST ] || exit 0
-    fi
-    printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])--?h(elp)?([[:space:]]|$)' && exit 0
-    ;;
-  *) exit 0 ;;
-esac
-
-# 생성 실패 응답에는 MR/PR URL 이 없다.
-# JSON 응답은 description 이 web_url 보다 앞에 오므로, 본문 속 다른 MR 링크를 잡지 않게
-# web_url/html_url 키를 먼저 찾는다.
-resp=$(printf '%s' "$input" | jq -r '.tool_response // empty | if type == "string" then . else tojson end')
-pat='https://[^"[:space:]\\]+(/-/merge_requests|/pull)/[0-9]+'
-url=$(printf '%s' "$resp" | grep -oE "(web_url|html_url)\\\\?\"[[:space:]]*:[[:space:]]*\\\\?\"$pat" | grep -oE "$pat" | head -1)
-url=${url:-$(printf '%s' "$resp" | grep -oE "$pat" | head -1)}
+mr_detect_create || exit 0
+url=$(mr_created_url)
 [ -n "$url" ] || exit 0
 
 msg="MR/PR 이 생성됐다: $url
-다른 후속 단계(예: 해설 자료 작성)보다 아래 1~2 를 먼저 끝낸다.
+다른 후속 단계보다 아래 1~2 를 먼저 끝낸다.
 
-1. 리뷰 확인: 리뷰 서브에이전트를 띄워 base 대비 이 브랜치의 diff 를 보게 하고, 서브에이전트는 지적만 보고하게 한다.
-   - \`<git-dir>/agent-review/<브랜치, / 는 __ 로>\` 기록이 없으면 전체를 리뷰한다. 기준은 저장소에 \`.claude/skills/code-review\` 가 있으면 그 스킬, 없으면 정확성 버그·보안·기존 동작 회귀·저장소 규칙(CLAUDE.md/AGENTS.md) 위반과 주석이다. \`~/.claude/skills/slop-review/SKILL.md\` 가 있으면 그 슬롭 기준도 함께 보게 한다. 끝나면 그 기록 파일을 만든다.
-   - 기록이 있으면 주석만 다시 본다. 게이트 리뷰 뒤 그 지적을 반영하며 주석이 새로 생기거나 바뀌었을 수 있어서다.
+1. 리뷰 확인:
+   - \`<git-dir>/agent-review/<브랜치, / 는 __ 로>\` 기록이 없으면 게이트 리뷰를 거치지 않은 것이다. 이 저장소 안에서 bash \"\$HOME/.claude/hooks/mr-independent-review.sh\" <대상 브랜치> 를 Bash 도구의 run_in_background 로 실행하고, 출력된 지적을 아래 마지막 항목대로 처리한다. 기록은 스크립트가 남긴다.
+   - 기록이 있으면 리뷰 서브에이전트를 띄워 base 대비 이 브랜치의 diff 에서 주석만 다시 보게 하고, 서브에이전트는 지적만 보고하게 한다. 게이트 리뷰 뒤 그 지적을 반영하며 주석이 새로 생기거나 바뀌었을 수 있어서다.
    - 주석은 diff 가 추가·변경한 것과 바뀐 코드 주변의 기존 주석을 \"왜만 남긴다\" 규칙으로 보고, 코드를 되풀이하거나 바뀐 코드와 맞지 않거나 역할 설명·핸드오프·TODO 인 것을 지적하게 한다.
    - 타당한 지적만 고쳐 커밋·push 하고, 고치지 않은 지적은 이유와 함께 보고한다.
-2. 리뷰 구독: mcp__paseo__subscribe_change_request 로 이 URL 을 구독한다. 도구 목록에 이름만 있으면 ToolSearch 로 불러와 쓴다. ToolSearch 로도 찾을 수 없으면(Paseo 밖) 자동 감시를 못 한다고 사용자에게 한 줄 알리고 끝낸다.
+2. 리뷰 구독: mcp__paseo__subscribe_change_request 로 이 URL 을 구독한다. 도구 목록에 이름만 있으면 ToolSearch 로 불러와 쓴다. ToolSearch 로도 찾을 수 없으면(Paseo 밖) 자동 감시를 못 한다고 사용자에게 한 줄 알린다.
+3. 해설 자료: mr-explainer 스킬이 있으면 1~2 를 마친 뒤 이 MR 의 해설 자료와 퀴즈를 만들지 사용자에게 한 번 묻는다. 만들라고 답한 경우에만 mr-explainer 스킬을 실행한다. 필요 없다고 하거나 답하지 않고 다른 요청으로 넘어가면 만들지 않고 다시 묻지 않는다.
 
 구독 알림으로 새 리뷰 코멘트가 오면, 알림 요약 대신 API(glab/gh)로 미해결 토론을 다시 읽고 각각 다음을 한다. 이미 처리한 토론은 건너뛴다.
 - 지적이 타당한지 코드에서 검증한다. superpowers:receiving-code-review 스킬이 있으면 그 기준을 따른다.
